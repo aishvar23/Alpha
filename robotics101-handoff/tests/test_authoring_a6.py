@@ -237,3 +237,65 @@ def test_compare_arm_gripper_is_attached_to_the_arm_tip_in_every_phase():
         wrist = gr.submobjects[-1].get_center()
         assert np.allclose(wrist[:2], tip[:2], atol=1e-6)               # joint sits exactly on the arm tip
         assert gr.get_top()[1] >= tip[1] - 1e-6 and gr.get_bottom()[1] < tip[1]
+
+
+def _kit_part(g, name):
+    for m in g.get_family():
+        if getattr(m, "kit_part", None) == name:
+            return m
+    raise AssertionError(f"missing kit_part {name!r}")
+
+
+def test_suction_hose_is_curved_and_its_ends_stay_on_the_arm():
+    pytest.importorskip("manim")
+    import numpy as np
+    from robotics101.cartoon.kit.bodies import body
+    from robotics101.kitmeta import BODIES
+    for t in (0.0, 0.7, 1.4, 2.1, 2.8):
+        g = body("suction_gripper", t)
+        hose, wrist, collar, tip = (_kit_part(g, n) for n in ("hose", "wrist", "hose_collar", "hose_tip"))
+        start, end = np.array(hose.get_start()), np.array(hose.get_end())
+        # start sits on the wrist (the arm/body); the collar marks the joint
+        assert wrist.get_left()[0] - 0.08 <= start[0] <= wrist.get_right()[0] + 0.08
+        assert wrist.get_bottom()[1] - 0.08 <= start[1] <= wrist.get_top()[1] + 0.08
+        assert np.linalg.norm(start[:2] - collar.get_center()[:2]) < 0.08
+        assert np.linalg.norm(end[:2] - tip.get_center()[:2]) < 0.08
+        # not a straight bar: the path bows well away from the chord
+        chord = end - start
+        length = float(np.linalg.norm(chord[:2]))
+        assert length > 0.8
+        normal = np.array([-chord[1], chord[0]]) / length
+        bow = max(abs(float(np.dot((np.array(hose.point_from_proportion(a)) - start)[:2], normal)))
+                  for a in np.linspace(0, 1, 24))
+        assert bow > 0.25, f"hose looks straight at t={t}: bow={bow:.3f}"
+        # the hose anchor used by labels still sits on the hose
+        ax, ay = (BODIES["suction_gripper"]["hose"][0] * 4.0, BODIES["suction_gripper"]["hose"][1] * 4.0)
+        near = min(np.linalg.norm(np.array(hose.point_from_proportion(a))[:2] - (ax, ay))
+                   for a in np.linspace(0, 1, 24))
+        assert near < 0.25, f"hose anchor misses the hose at t={t}: {near:.3f}"
+
+
+def test_suction_cup_opens_downward_and_the_rim_touches_the_object():
+    pytest.importorskip("manim")
+    import numpy as np
+    from robotics101.cartoon.kit.bodies import body
+    from robotics101.kitmeta import BODIES
+    for t in (0.0, 0.7, 1.4, 2.1, 2.8):
+        g = body("suction_gripper", t)
+        cup, opening, obj, shaft = (_kit_part(g, n) for n in ("cup", "cup_opening", "object", "shaft"))
+        # wider at the rim than at the neck (a bell, not a bowl)
+        assert cup.get_width() > 1.5 * shaft.get_width()
+        # the opening is at the bottom of the cup, below its vertical centre
+        mid = 0.5 * (cup.get_top()[1] + cup.get_bottom()[1])
+        assert opening.get_center()[1] < mid
+        assert abs(opening.get_bottom()[1] - cup.get_bottom()[1]) < 0.10
+        # rim (cup bottom) touches the object (object top)
+        gap = obj.get_top()[1] - cup.get_bottom()[1]
+        assert -0.06 <= gap <= 0.10, f"rim does not touch the object at t={t}: gap={gap:.3f}"
+        # cup stays on the shaft neck, object stays under the rim (one attached body)
+        parts = [m for m in g.submobjects if not getattr(m, "decor", False) and m.get_width() < 3.99]
+        assert _components(parts) == 1, f"suction gripper comes apart at t={t}"
+        # the cup label anchor stays on the cup body
+        ax, ay = (BODIES["suction_gripper"]["cup"][0] * 4.0, BODIES["suction_gripper"]["cup"][1] * 4.0)
+        assert cup.get_left()[0] - 0.05 <= ax <= cup.get_right()[0] + 0.05
+        assert cup.get_bottom()[1] - 0.05 <= ay <= cup.get_top()[1] + 0.05

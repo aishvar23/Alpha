@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from manim import (Arc, Circle, Dot, Ellipse, Line, Polygon, Rectangle, RoundedRectangle, VGroup)
+from manim import (Arc, Circle, Dot, Ellipse, Line, Polygon, Rectangle, RoundedRectangle, VGroup, VMobject)
 
 from robotics101.kitmeta import BODIES
 from robotics101.cartoon.sets import ink
@@ -111,12 +111,56 @@ def _gripper(t, kind):
                              [2.0 + s * (o + 0.45), 0.6, 0], [2.0 + s * (o + 0.05), 0.3, 0],
                              fill_color=ORANGE, fill_opacity=1)))
     elif kind == "suction_gripper":
-        g.add(_r(0.35, 2.0, STEEL, 2.0, 2.3, 0.08),
-              _o(Arc(1.0, 0.0, math.pi, fill_color="#EF476F", fill_opacity=1)).scale([1.0, 0.55, 1]).rotate(math.pi)
-              .move_to([2.0, 1.05 - 0.05 * math.sin(3 * t), 0]),
-              Line([2.1, 3.05, 0], [3.95, 3.2, 0], stroke_color="#3D405B", stroke_width=14))   # hose runs off the edge
+        # wrist (already added) + shaft (the arm) + a rubber-bell cup opening downward onto an object,
+        # and a flexible S-curve hose that starts on the wrist.
+        bob = 0.04 * math.sin(3 * t)                         # cup and object lift together (still stuck)
+        shaft = _r(0.35, 2.0, STEEL, 2.0, 2.3, 0.08)
+        shaft.kit_part = "shaft"
+        g.add(shaft)
+        attach = np.array([2.28, 3.45, 0])                   # on the right of the wrist block
+        wiggle = 0.12 * math.sin(2.2 * t)
+        hose_pts = [attach,
+                    np.array([2.70, 3.78 + 0.35 * wiggle, 0]),
+                    np.array([3.15, 3.35, 0]),
+                    np.array([2.80, 3.00, 0]),               # hose anchor (0.7, 0.75)
+                    np.array([3.20, 2.42 - wiggle, 0]),
+                    np.array([3.72, 2.55, 0]),
+                    np.array([3.68, 2.95 + 0.2 * wiggle, 0])]
+        hose = VMobject().set_points_smoothly(hose_pts).set_stroke("#3D405B", 20)
+        hose.kit_part = "hose"
+        highlight = VMobject().set_points_smoothly([p + np.array([0.02, 0.08, 0]) for p in hose_pts])
+        highlight.set_stroke("#8D99AE", 6)
+        highlight.decor = True                               # highlight rides on the hose, not a separate part
+        collar = _o(Circle(0.12, fill_color="#3D405B", fill_opacity=1), 3).move_to(attach)
+        collar.kit_part = "hose_collar"
+        tip = _o(Circle(0.10, fill_color="#3D405B", fill_opacity=1), 3).move_to(hose_pts[-1])
+        tip.kit_part = "hose_tip"
+        g.add(hose, highlight, collar, tip)
+        # rubber bell: rounded shoulders, flared rim at the bottom opening downward
+        # cup anchor (0.5, 0.18) = (2.0, 0.72) sits on the bell wall
+        ny = 1.38 + bob
+        rim = 0.34 + bob
+        # smooth flare from the shaft to a wide rim — no pinched waist
+        cup_pts = [
+            [1.80, ny, 0], [1.70, ny - 0.18, 0], [1.45, 0.95 + bob, 0],
+            [1.22, 0.62 + bob, 0], [1.10, 0.44 + bob, 0],                  # flare to flange
+            [1.10, rim, 0], [1.38, rim + 0.08, 0],                         # outer rim L, inward lip
+            [2.62, rim + 0.08, 0], [2.90, rim, 0],
+            [2.90, 0.44 + bob, 0], [2.78, 0.62 + bob, 0],
+            [2.55, 0.95 + bob, 0], [2.30, ny - 0.18, 0], [2.20, ny, 0],
+        ]
+        cup = VMobject().set_points_smoothly(cup_pts + [cup_pts[0]])
+        cup.set_fill("#EF476F", 1).set_stroke(ink(), 5)
+        cup.kit_part = "cup"
+        # dark cavity under the rim so the cup clearly opens downward
+        opening = Ellipse(width=1.50, height=0.18, fill_color="#7A1833", fill_opacity=1,
+                          stroke_color=ink(), stroke_width=0).move_to([2.0, rim + 0.04, 0])
+        opening.kit_part = "cup_opening"
+        obj = _r(1.45, 0.42, "#FFD166", 2.0, rim - 0.21, 0.10)            # top flush with the rim
+        obj.kit_part = "object"
+        g.add(cup, opening, obj)
+        g[0].kit_part = "wrist"
     else:
-        from manim import VMobject
         g.add(_r(1.8, 0.45, STEEL, 2.0, 2.9, 0.1))
         bend = 0.25 + 0.12 * math.sin(2 * t)
         for s in (-1, 1):
