@@ -4,102 +4,102 @@
   "scenes": {
     "scene-002": {
       "inputsSha256": "14e40fdbe9618d821098462d108fc0d496863776ad54f3b70041aad29f173ab5",
-      "codeSha256": "d8197221f35abca1b5f8ff29ec5f18346165c0cb2c5a1391432e86d99fa70fe6",
-      "contentSha256": "e4cd7a65d3c60a9b609eb2bdaef3122b1f22c292ffce14460d566c6143756af3",
+      "codeSha256": "e7b456feb629d2cf707f427c89713966bb08a47b018d8e9ab53f0ae8571138ee",
+      "contentSha256": "4f9f55f82ed17073478c92a0b1c10ab75ff55e0f40620b0d62421263f971454c",
       "approvedAt": "2026-11-25T00:57:18+00:00",
       "approvedBy": "aishvar23 (relayed by Grok Bot 3:07 PM CST)",
       "previewFramesMd5": "43004f6fc1ec9b2dc893e1a38edc78b8",
       "previewSha256": "891c339eb00cbe2e1551e3a7ef4e55abc571fb0b5bd8f6d101a64afd84a62886",
       "note": "M05.8 batch 1 review",
-      "carriedOverAt": "2026-12-03T06:18:41+00:00"
+      "carriedOverAt": "2026-12-03T17:27:20+00:00"
     },
     "scene-004": {
       "inputsSha256": "96ff3807984e9402a1d6d11a143e712d49710fb059f550d98226068944da7a78",
-      "codeSha256": "d8197221f35abca1b5f8ff29ec5f18346165c0cb2c5a1391432e86d99fa70fe6",
-      "contentSha256": "8ed76fcdb2f36123962a6ffd03a8b520841325c8c837e1cc299b74340c42d0ed",
+      "codeSha256": "e7b456feb629d2cf707f427c89713966bb08a47b018d8e9ab53f0ae8571138ee",
+      "contentSha256": "0164f204616c542c6d8b330a635f4559edc64ea063fbcdad3661974c3c3020c3",
       "approvedAt": "2026-11-25T00:57:18+00:00",
       "approvedBy": "aishvar23 (relayed by Grok Bot 3:07 PM CST)",
       "previewFramesMd5": "9281f0f1f4442568e2e4fc2581acf6c8",
       "previewSha256": "756087790f43543c96744f47e5f419beb0889956b3b8c01629b89abeaf0e086e",
       "note": "M05.8 batch 1 review",
-      "carriedOverAt": "2026-12-03T06:18:45+00:00"
+      "carriedOverAt": "2026-12-03T17:27:24+00:00"
     },
     "scene-003": {
       "inputsSha256": "485d1ce9c79138b5082fc1367e1a54b023676032cb2e083cc1ca263088ef8ce8",
-      "codeSha256": "d8197221f35abca1b5f8ff29ec5f18346165c0cb2c5a1391432e86d99fa70fe6",
-      "contentSha256": "d57de668bdccbdde624ad9211d035004b73f56f8c7ca6e14fa315b2dc3c28e0d",
+      "codeSha256": "e7b456feb629d2cf707f427c89713966bb08a47b018d8e9ab53f0ae8571138ee",
+      "contentSha256": "83029aa87acd3ac57be08aae03d41b5c186855c988843f23d8a211d330cbf735",
       "approvedAt": "2026-11-25T03:04:00+00:00",
       "approvedBy": "aishvar23 (relayed by Grok Bot 8:45 PM; pre-approved with POWER-screen timing fix)",
       "previewFramesMd5": "673b949c9c4fcce513228de3ff74bada",
       "previewSha256": "81f17c02111bbe9366da722af837d0435d56fb3f58715e3bc6247ac1e5093865",
       "note": "M05.8 scene-003 v3: POWER screen ends after 'gives you energy'; Bolt droops from 'Hmm... you look sleepy'",
-      "carriedOverAt": "2026-12-03T06:18:48+00:00"
+      "carriedOverAt": "2026-12-03T17:27:28+00:00"
     },
     "scene-005": {
       "inputsSha256": "3a0895176d9645f8b163e2da70ec7c4cfe2921ed154429e5143584b79d4ed8f5",
-      "codeSha256": "d8197221f35abca1b5f8ff29ec5f18346165c0cb2c5a1391432e86d99fa70fe6",
-      "contentSha256": "300afd3dde787e1aa74beac454ee265b0ce1c1baa6d2e852c14ea9fcd5114403",
+      "codeSha256": "e7b456feb629d2cf707f427c89713966bb08a47b018d8e9ab53f0ae8571138ee",
+      "contentSha256": "76103cb050ec89441708463c1bcdc0216e5e7a4fb7af9a7f83a588dbed8b2772",
       "approvedAt": "2026-11-25T03:42:25+00:00",
       "approvedBy": "aishvar23 (user widget answers relayed by Grok Bot 9:40 PM)",
       "previewFramesMd5": "93977b16b13cf7fae4e491a21b4159a0",
       "previewSha256": "6e3836dc2f343c036c48c3734cc401a469ba680b0fc714db5272163c115925a0",
       "note": "M05.8 batch 2 approved as is",
-      "carriedOverAt": "2026-12-03T06:18:53+00:00"
+      "carriedOverAt": "2026-12-03T17:27:33+00:00"
     },
     "scene-006": {
       "inputsSha256": "81f890aeead13b3bb0359f4ecc78c81a21bc514d0742d3405402d555fa7e5783",
-      "codeSha256": "d8197221f35abca1b5f8ff29ec5f18346165c0cb2c5a1391432e86d99fa70fe6",
-      "contentSha256": "1a1561120858850c5b5caabe23f98d0f03956691eda6e43f8888ab002be899e3",
+      "codeSha256": "e7b456feb629d2cf707f427c89713966bb08a47b018d8e9ab53f0ae8571138ee",
+      "contentSha256": "589b6155e5dcf4afff27725865df17877ac8f9a4edebcec6a98ed386e983472a",
       "approvedAt": "2026-11-25T03:42:25+00:00",
       "approvedBy": "aishvar23 (user widget answers relayed by Grok Bot 9:40 PM)",
       "previewFramesMd5": "9c5faeef214f2150bfae21f3ae8ec074",
       "previewSha256": "c065eeb8ab25cc9e88a586baafae7fecce092d7901bab10208daefdfa9c8eb8e",
       "note": "M05.8 batch 2 approved as is",
-      "carriedOverAt": "2026-12-03T06:18:56+00:00"
+      "carriedOverAt": "2026-12-03T17:27:36+00:00"
     },
     "scene-007": {
       "inputsSha256": "bc6f68ea390b3e8f64b44e5abfce56bfe49ff9dd9f7eb0b765b010eb16ff09d7",
-      "codeSha256": "d8197221f35abca1b5f8ff29ec5f18346165c0cb2c5a1391432e86d99fa70fe6",
-      "contentSha256": "4153b0d44f047dd6bb109cffb804b583640bc17f00eab3c313e0c7b05a213d17",
+      "codeSha256": "e7b456feb629d2cf707f427c89713966bb08a47b018d8e9ab53f0ae8571138ee",
+      "contentSha256": "81443d5f6b28e5848ba0c91cc1b7ea4844d44b39f069d0aa5531d2928cb21717",
       "approvedAt": "2026-11-25T03:42:25+00:00",
       "approvedBy": "aishvar23 (user widget answers relayed by Grok Bot 9:40 PM)",
       "previewFramesMd5": "694f653242ac879e41ad679d69b2fe6e",
       "previewSha256": "eb92cf3dad18a33274e4263bef3e17924644d94c5c649b80bbb0c2055b1ddd5f",
       "note": "M05.8 batch 2 approved as is",
-      "carriedOverAt": "2026-12-03T06:18:59+00:00"
+      "carriedOverAt": "2026-12-03T17:27:39+00:00"
     },
     "scene-008": {
       "inputsSha256": "f318017380a2f1d208debd18f3382241b7c038dd2b668457223c655a94421d94",
-      "codeSha256": "d8197221f35abca1b5f8ff29ec5f18346165c0cb2c5a1391432e86d99fa70fe6",
-      "contentSha256": "b3f3929e2698a6a0a66fc93e5c3b8b62b5ab33f6c6305fcda8f37e681068502f",
+      "codeSha256": "e7b456feb629d2cf707f427c89713966bb08a47b018d8e9ab53f0ae8571138ee",
+      "contentSha256": "da789455610526a2783dd3431ddb3c6f4a90836e1a0d321621eed37bdcb1961b",
       "approvedAt": "2026-11-25T13:57:58+00:00",
       "approvedBy": "aishvar23 (relayed by Grok Bot 7:57 AM CST)",
       "previewFramesMd5": "376a6662c005403690a4800dbf76c4da",
       "previewSha256": "5e9eb2c421776bdb0f9690bfdbcd1a8e9408bfeca3a0d8dcea80c7b6b194af04",
       "note": "M05.8 v7 end card: stage clears (0.45 s fade to the empty set) before the ROBOTICS 101 card; preview at 6be2b9a",
-      "carriedOverAt": "2026-12-03T06:19:02+00:00"
+      "carriedOverAt": "2026-12-03T17:27:42+00:00"
     },
     "scene-001": {
       "inputsSha256": "b269adfecdfdbff0e02965fcd507c2541bc2796173adf094544c81908b30dd66",
-      "codeSha256": "d8197221f35abca1b5f8ff29ec5f18346165c0cb2c5a1391432e86d99fa70fe6",
-      "contentSha256": "67385903c25772268c77e4612ff626e042799df1f71b6be5f7db074b57c0dbcb",
+      "codeSha256": "e7b456feb629d2cf707f427c89713966bb08a47b018d8e9ab53f0ae8571138ee",
+      "contentSha256": "0c1fe03e4fedd583e750ffe7b3e4445d895c5fff720789ba87092b25a3801b12",
       "approvedAt": "2026-11-25T03:51:08+00:00",
       "approvedBy": "aishvar23 (user widget answers relayed by Grok Bot 9:40 PM)",
       "previewFramesMd5": "14ff71d196c232384b44f9a54965e579",
       "previewSha256": "904d5d3b5d7357a13309371723c7258705b08c9c9110c4d0666c29c8bcde9603",
       "note": "cold open approved as is, no review clip",
-      "carriedOverAt": "2026-12-03T06:19:05+00:00"
+      "carriedOverAt": "2026-12-03T17:27:45+00:00"
     },
     "scene-intro": {
       "inputsSha256": "afbbf5dd7d4b523b86f209e38f85dfd4660b182ea44cb6bb8834d660be191e9d",
-      "codeSha256": "d8197221f35abca1b5f8ff29ec5f18346165c0cb2c5a1391432e86d99fa70fe6",
-      "contentSha256": "5575f0753c81c0995813f2265068a3e7578451019e13f2b1de41621496359379",
+      "codeSha256": "e7b456feb629d2cf707f427c89713966bb08a47b018d8e9ab53f0ae8571138ee",
+      "contentSha256": "a09513916491ee0c8217a8bd0f948684f30711a5a64866ef7fcc842ba0c7360b",
       "approvedAt": "2026-11-25T03:51:08+00:00",
       "approvedBy": "aishvar23: approved as is (fine up to 1:18), relayed by Grok Bot 9:49 PM",
       "previewFramesMd5": "b178053d702c9458d82b3adaca284467",
       "previewSha256": "8b81d2c70d40cf95cf4a4d8c4c7a38c1081d1ca8148e1c21fbc07c05f2e967c3",
       "note": "character intro, 0:37-1:01",
-      "carriedOverAt": "2026-12-03T06:19:07+00:00"
+      "carriedOverAt": "2026-12-03T17:27:47+00:00"
     }
   }
 }
