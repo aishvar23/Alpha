@@ -111,7 +111,7 @@ See PROGRESS (A5/A6 rows), `docs/COVERAGE-authoring.md`, contracts/kit/, `cartoo
   `sources[]` = verified claims behind teaching lines) is assembled deterministically, not by the model.
 - Hand-written fixtures: `authoring/handwritten_ep001.py` (plan/research/extract/outline from the A3 material, the 8
   ep-001 scenes, critique/revise/bind written by hand; scene-004's first draft over-claims the sensor range so the
-  critic's accuracy blocker → one revise round is exercised; bind adds a sound `beam` (scene-004 beats 0–4) and a
+  critic's accuracy blocker → one revise round is exercised; bind adds a sound `beam` (scene-004 beats 2–4, after Bolt's ping gag) and a
   distance `meter` (scene-005 beats 10–15)). `build()` replays them through `ScriptedProvider` (new, call-order
   outputs, $0) wrapped in `RecordingProvider` → `tests/fixtures/authoring/robots_sense_think_act/<key>.json`
   (18 fixtures) + request.json + pages.json. Rebuild after a prompt/registry/catalogue change (keys change);
@@ -133,3 +133,8 @@ See PROGRESS (A5/A6 rows), `docs/COVERAGE-authoring.md`, contracts/kit/, `cartoo
   specs were re-indexed to authored beats.
 - Not wired yet (later milestones): `render` does not call `review.render_allowed` for authored specs; live research
   (web search/fetch) and the Anthropic provider path are A8.
+- Render check of the authored spec (offline preview of scene-004/005, Kokoro voices, separate approvals file): the
+  first binding draft (beam over beats 0–4, meter cued on keep/fine/close/stop) hid Bolt's ping gag and updated the
+  readout at the end of each line; the hand-written bind now starts the beam at beat 2 and cues the meter on the
+  first distinctive word of each reading (keep/still/getting/half). Remaining render-QA findings on kit shots are
+  listed in PROGRESS (QA keyword source for kit shots, idle animation of beam/meter between cues).

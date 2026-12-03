@@ -171,21 +171,22 @@ def bind() -> dict:
     beam = {"primitive": "beam", "title": "Sound out, echo back",
             "params": {"kind": "sound", "shape": "fan", "distance": "$obstacleDistanceMeters", "range": "$rangeMeters",
                        "target": {"kind": "box", "surface": "soft"}},
-            "cues": {"pulseOn": "word:sends", "hitOn": "word:bounces"}}
+            "cues": {"pulseOn": "sfx:ping", "hitOn": "word:bounces"}}
     meter = {"primitive": "meter", "title": "Distance readout",
              "params": {"style": "readout", "min": 0, "max": 2, "unit": "m", "values": "$readings",
                         "threshold": "$thresholdMeters"},
-             "cues": {"valueOn": ["word:keep", "word:fine", "word:close", "word:stop"], "thresholdOn": "word:less"}}
-    out = [{"sceneId": "scene-004", "fromBeat": 0, "toBeat": 4, "concept": "distance_sensor",
+             "cues": {"valueOn": ["word:keep", "word:still", "word:getting", "word:half"], "thresholdOn": "word:less"}}
+    out = [{"sceneId": "scene-004", "fromBeat": 2, "toBeat": 4, "concept": "distance_sensor",
             "intent": "the sound goes out, bounces off the box and comes back", "kind": "kit", "kit": beam,
-            "justification": "kit beam (sound fan) shows the ping travelling out and the echo returning, cued on the "
-                             "words sends/bounces; echo_diagram is a still picture"},
+            "justification": "kit beam (sound fan) shows the ping travelling out and the echo returning, pulsing on the "
+                             "ping sound and hitting on 'bounces'; starts after Bolt's ping gag (beat 1) so the "
+                             "illustration does not hide it"},
            {"sceneId": "scene-005", "fromBeat": 10, "toBeat": 15, "concept": "stop_rule",
             "intent": "the distance readout drops past the threshold and Bolt stops", "kind": "kit", "kit": meter,
             "justification": "kit meter (readout) steps through the scene's readings against the 0.5 m threshold, "
-                             "one value per spoken reading"}]
+                             "each value appearing as Bolt says it"}]
     for x in lc:
-        if (x["sceneId"], x["beat"]) in {("scene-004", 0), ("scene-004", 4)}:
+        if (x["sceneId"], x["beat"]) == ("scene-004", 4):
             continue
         out.append({"sceneId": x["sceneId"], "fromBeat": x["beat"], "toBeat": x["beat"], "kind": "template",
                     "template": ep[x["sceneId"]]["template"], "concept": None,

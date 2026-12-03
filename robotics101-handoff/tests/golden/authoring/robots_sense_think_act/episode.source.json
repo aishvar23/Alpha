@@ -601,12 +601,12 @@
       "shots": [
         {
           "layout": "illustration",
-          "fromBeat": 0,
+          "fromBeat": 2,
           "toBeat": 4,
           "kit": {
             "cues": {
               "hitOn": "word:bounces",
-              "pulseOn": "word:sends"
+              "pulseOn": "sfx:ping"
             },
             "params": {
               "distance": "$obstacleDistanceMeters",
@@ -813,9 +813,9 @@
               "thresholdOn": "word:less",
               "valueOn": [
                 "word:keep",
-                "word:fine",
-                "word:close",
-                "word:stop"
+                "word:still",
+                "word:getting",
+                "word:half"
               ]
             },
             "params": {

@@ -68,15 +68,23 @@
         "toBeat": 11
       },
       {
-        "concept": "distance_sensor",
         "fromBeat": 0,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-004",
+        "template": "cartoon_sensor_ping",
+        "toBeat": 0
+      },
+      {
+        "concept": "distance_sensor",
+        "fromBeat": 2,
         "intent": "the sound goes out, bounces off the box and comes back",
-        "justification": "kit beam (sound fan) shows the ping travelling out and the echo returning, cued on the words sends/bounces; echo_diagram is a still picture",
+        "justification": "kit beam (sound fan) shows the ping travelling out and the echo returning, pulsing on the ping sound and hitting on 'bounces'; starts after Bolt's ping gag (beat 1) so the illustration does not hide it",
         "kind": "kit",
         "kit": {
           "cues": {
             "hitOn": "word:bounces",
-            "pulseOn": "word:sends"
+            "pulseOn": "sfx:ping"
           },
           "params": {
             "distance": "$obstacleDistanceMeters",
@@ -130,16 +138,16 @@
         "concept": "stop_rule",
         "fromBeat": 10,
         "intent": "the distance readout drops past the threshold and Bolt stops",
-        "justification": "kit meter (readout) steps through the scene's readings against the 0.5 m threshold, one value per spoken reading",
+        "justification": "kit meter (readout) steps through the scene's readings against the 0.5 m threshold, each value appearing as Bolt says it",
         "kind": "kit",
         "kit": {
           "cues": {
             "thresholdOn": "word:less",
             "valueOn": [
               "word:keep",
-              "word:fine",
-              "word:close",
-              "word:stop"
+              "word:still",
+              "word:getting",
+              "word:half"
             ]
           },
           "params": {
