@@ -254,6 +254,22 @@ def caption_dry_run(est: dict) -> dict:
             "shortChunks": short}
 
 
+LINE_MAX, EXPLAIN_LINE_MAX = 110, 180            # §5.1 caption band: lines written for one-line cues
+
+
+def line_length_problems(expanded: dict) -> list[str]:
+    """§5.1: dialogue lines ≤ 110 chars, explain (teaching) lines ≤ 180 — longer lines overflow the caption band
+    into multi-cue walls of text."""
+    out = []
+    for s in expanded["scenes"]:
+        for j, b in enumerate(s["beats"]):
+            if b["type"] == "line":
+                cap = EXPLAIN_LINE_MAX if b.get("explain") else LINE_MAX
+                if len(b["text"]) > cap:
+                    out.append(f"{s['sceneId']}#{j}: {len(b['text'])} chars (> {cap})")
+    return out
+
+
 def layout_problems(expanded: dict, gaps: dict | None, bindings: dict | None) -> list[str]:
     from robotics101.cartoon.episode import EXPLAIN_LAYOUTS
     out = []
@@ -325,8 +341,10 @@ def run_gates(source: dict, *, facts: dict | None = None, outline: dict | None =
             blocking=False, value=est["totalDurationSeconds"])
     # 8 captions
     cap = caption_dry_run(est)
-    rep.add("captions", cap["ok"], f"{cap['cues']} cues, one-line {cap['oneLineShare']:.0%} (≥ 80 %), > 2 lines: "
-            f"{cap['overTwoLines'] or 'none'}")
+    long_lines = line_length_problems(expanded)
+    rep.add("captions", cap["ok"] and not long_lines, f"{cap['cues']} cues, one-line {cap['oneLineShare']:.0%} "
+            f"(≥ 80 %), > 2 lines: {cap['overTwoLines'] or 'none'}; lines ≤ {LINE_MAX} chars (explain ≤ "
+            f"{EXPLAIN_LINE_MAX}): {long_lines[:4] or 'ok'}")
     # 9 layout
     lp = layout_problems(expanded, gaps, bindings)
     rep.add("layout", not lp, "every explain line in an illustration/solo shot; visuals resolve; gaps consistent: "
@@ -343,5 +361,6 @@ def run_gates(source: dict, *, facts: dict | None = None, outline: dict | None =
 
 
 __all__ = ["Report", "beat_map", "caption_dry_run", "claim_number_problems", "cross_scene_problems",
-           "fact_check_problems", "kidsafe_topic_problems", "layout_problems", "range_problems", "reading_level",
+           "fact_check_problems", "kidsafe_topic_problems", "layout_problems", "line_length_problems", "range_problems",
+           "reading_level",
            "run_gates", "teaching_lines", "timing_problems", "to_expanded"]

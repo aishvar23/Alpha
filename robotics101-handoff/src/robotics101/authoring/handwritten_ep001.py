@@ -209,9 +209,12 @@ def outputs() -> dict:
     return o
 
 
-def pages_index() -> dict:
+def pages_index(fixture_dir: Path = FIXTURE_DIR) -> dict:
+    """url → stored page text, relative to ``fixture_dir`` (the A3 synthetic pages; no network)."""
+    import os
     src = _load(GOLDEN_DIR / "sources.json")["sources"]
-    return {s["url"]: f"../../../golden/authoring/{TOPIC}/{s['textFile']}" for s in src}
+    return {s["url"]: Path(os.path.relpath(GOLDEN_DIR / s["textFile"], Path(fixture_dir).resolve())).as_posix()
+            for s in src}
 
 
 def build(fixture_dir: Path = FIXTURE_DIR, out_root: Path | None = None) -> Path:
@@ -229,7 +232,7 @@ def build(fixture_dir: Path = FIXTURE_DIR, out_root: Path | None = None) -> Path
         if len(old.stem) == 64:                 # only our own keyed fixtures
             old.unlink()
     (fixture_dir / "request.json").write_text(json.dumps(REQUEST, indent=2) + "\n", encoding="utf-8")
-    (fixture_dir / "pages.json").write_text(json.dumps(pages_index(), indent=2, sort_keys=True) + "\n",
+    (fixture_dir / "pages.json").write_text(json.dumps(pages_index(fixture_dir), indent=2, sort_keys=True) + "\n",
                                             encoding="utf-8")
     tmp = Path(out_root or tempfile.mkdtemp(prefix="a7-build-"))
     try:

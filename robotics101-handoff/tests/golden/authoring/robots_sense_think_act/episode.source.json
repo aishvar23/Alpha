@@ -1,0 +1,1173 @@
+{
+  "schemaVersion": "1.3",
+  "episodeId": "ep-001",
+  "episodeNumber": 1,
+  "title": "Bolt Bumps Into Everything",
+  "audience": "beginner",
+  "durationTargetSeconds": 300,
+  "learningObjectives": [
+    "Explain that a robot senses, thinks and acts",
+    "Name the main parts of a robot",
+    "Describe how a distance sensor and a stop rule help a robot avoid obstacles"
+  ],
+  "sources": [
+    {
+      "claimId": "c-02",
+      "sourceUrl": "https://edu-a.fixture.test/robots/what-is-a-robot",
+      "verificationStatus": "verified"
+    },
+    {
+      "claimId": "c-03",
+      "sourceUrl": "https://edu-a.fixture.test/robots/what-is-a-robot",
+      "verificationStatus": "verified"
+    },
+    {
+      "claimId": "c-04",
+      "sourceUrl": "https://edu-a.fixture.test/robots/what-is-a-robot",
+      "verificationStatus": "verified"
+    },
+    {
+      "claimId": "c-05",
+      "sourceUrl": "https://edu-a.fixture.test/robots/what-is-a-robot",
+      "verificationStatus": "verified"
+    },
+    {
+      "claimId": "c-07",
+      "sourceUrl": "https://edu-a.fixture.test/robots/what-is-a-robot",
+      "verificationStatus": "verified"
+    },
+    {
+      "claimId": "c-08",
+      "sourceUrl": "https://edu-a.fixture.test/robots/what-is-a-robot",
+      "verificationStatus": "verified"
+    },
+    {
+      "claimId": "c-09",
+      "sourceUrl": "https://edu-a.fixture.test/robots/what-is-a-robot",
+      "verificationStatus": "verified"
+    },
+    {
+      "claimId": "c-10",
+      "sourceUrl": "https://edu-a.fixture.test/robots/what-is-a-robot",
+      "verificationStatus": "verified"
+    },
+    {
+      "claimId": "c-11",
+      "sourceUrl": "https://edu-a.fixture.test/robots/what-is-a-robot",
+      "verificationStatus": "verified"
+    },
+    {
+      "claimId": "c-12",
+      "sourceUrl": "https://sensorco.fixture.test/docs/ultrasonic-module",
+      "verificationStatus": "verified"
+    },
+    {
+      "claimId": "c-13",
+      "sourceUrl": "https://sensorco.fixture.test/docs/ultrasonic-module",
+      "verificationStatus": "verified"
+    },
+    {
+      "claimId": "c-14",
+      "sourceUrl": "https://edu-c.fixture.test/how-robots-measure-distance",
+      "verificationStatus": "verified"
+    },
+    {
+      "claimId": "c-15",
+      "sourceUrl": "https://sensorco.fixture.test/docs/ultrasonic-module",
+      "verificationStatus": "verified"
+    },
+    {
+      "claimId": "c-16",
+      "sourceUrl": "https://edu-b.fixture.test/learn/robots-for-beginners",
+      "verificationStatus": "verified"
+    },
+    {
+      "claimId": "c-17",
+      "sourceUrl": "https://edu-a.fixture.test/robots/what-is-a-robot",
+      "verificationStatus": "verified"
+    },
+    {
+      "claimId": "c-18",
+      "sourceUrl": "https://partsco.fixture.test/datasheets/hobby-servo",
+      "verificationStatus": "verified"
+    },
+    {
+      "claimId": "c-19",
+      "sourceUrl": "https://sensorco.fixture.test/docs/ultrasonic-module",
+      "verificationStatus": "verified"
+    }
+  ],
+  "characters": [
+    "bolt",
+    "maya",
+    "nib"
+  ],
+  "set": "garage",
+  "music": {
+    "theme": "theme_intro",
+    "enabled": true
+  },
+  "publishing": {
+    "madeForKids": true,
+    "audienceNote": "Children under 13; kid-appropriate tone, no external links."
+  },
+  "scenes": [
+    {
+      "background": "auto",
+      "beats": [
+        {
+          "cue": "theme_intro",
+          "type": "music"
+        },
+        {
+          "do": "zoom",
+          "seconds": 1.2,
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "id": "zoom",
+          "type": "sfx"
+        },
+        {
+          "id": "bonk",
+          "type": "sfx"
+        },
+        {
+          "do": "dizzy",
+          "emotion": "dizzy",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "id": "stars",
+          "type": "sfx"
+        },
+        {
+          "emotion": "dizzy",
+          "speaker": "bolt",
+          "text": "Ow! Who put a wall there?",
+          "type": "line"
+        },
+        {
+          "action": "facepalm",
+          "emotion": "laugh",
+          "speaker": "maya",
+          "text": "Bolt, that's not a wall. It's a pile of boxes. It's been there since Tuesday!",
+          "type": "line"
+        },
+        {
+          "emotion": "surprised",
+          "speaker": "bolt",
+          "text": "Tuesday? That's sneaky! Boxes should beep before they jump out at people.",
+          "type": "line"
+        },
+        {
+          "do": "land",
+          "type": "action",
+          "who": "nib"
+        },
+        {
+          "id": "nib_beep",
+          "type": "sfx",
+          "who": "nib"
+        },
+        {
+          "do": "fall",
+          "type": "action",
+          "who": "nib"
+        },
+        {
+          "id": "boing",
+          "type": "sfx"
+        },
+        {
+          "action": "point",
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "Boxes don't beep, silly. Robots have to notice things by themselves. Today, you're going to learn how!",
+          "type": "line"
+        },
+        {
+          "action": "hop",
+          "emotion": "happy",
+          "speaker": "bolt",
+          "text": "Ooh! Is it a dance?",
+          "type": "line"
+        },
+        {
+          "action": "cheer",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "Even better. It's Robotics 101!",
+          "type": "line"
+        },
+        {
+          "cue": "title_sting",
+          "type": "music"
+        }
+      ],
+      "durationTargetSeconds": 30,
+      "educationalObjective": "Hook: robots need to notice the world around them",
+      "engine": "cartoon",
+      "parameters": {
+        "obstacle": "boxes"
+      },
+      "sceneId": "scene-001",
+      "section": "cold_open",
+      "sequence": 1,
+      "template": "cartoon_cold_open",
+      "title": "Cold open: Bolt bumps into everything",
+      "validation": {
+        "requiredChecks": [
+          "render_success",
+          "labels_visible"
+        ]
+      }
+    },
+    {
+      "background": "auto",
+      "beats": [
+        {
+          "emotion": "worried",
+          "speaker": "bolt",
+          "text": "Wait a second. Maya... am I even a real robot?",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "Let's find out! A robot is a machine that can sense the world, think about what it senses, and then act.",
+          "type": "line"
+        },
+        {
+          "emotion": "thinking",
+          "speaker": "bolt",
+          "text": "Sense, think, act. Got it! So my cousin the toaster is a robot!",
+          "type": "line"
+        },
+        {
+          "id": "toaster_pop",
+          "type": "sfx"
+        },
+        {
+          "do": "flinch",
+          "emotion": "surprised",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "emotion": "laugh",
+          "speaker": "maya",
+          "text": "The toaster doesn't think. It just makes toast. Sometimes very crispy toast.",
+          "type": "line"
+        },
+        {
+          "action": "open_album",
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "But look, here's your real robot family!",
+          "type": "line"
+        },
+        {
+          "id": "page_flip",
+          "type": "sfx"
+        },
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "A robot vacuum senses dirt and cleans the floor. A factory arm builds things, piece by piece.",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "And a space rover explores far-away places, all by itself!",
+          "type": "line"
+        },
+        {
+          "id": "sparkle",
+          "type": "sfx"
+        },
+        {
+          "action": "flex",
+          "emotion": "proud",
+          "speaker": "bolt",
+          "text": "Wow. I come from a very hard-working family.",
+          "type": "line"
+        }
+      ],
+      "concepts": [
+        {
+          "beforeBeat": 1,
+          "icon": "robot",
+          "id": "what_is_a_robot",
+          "subtitle": "It can sense, think and act",
+          "title": "What is a robot?"
+        }
+      ],
+      "durationTargetSeconds": 40,
+      "educationalObjective": "A robot is a machine that can sense, think and act; examples of robots",
+      "engine": "cartoon",
+      "parameters": {
+        "examples": [
+          "robot vacuum",
+          "factory arm",
+          "space rover"
+        ]
+      },
+      "sceneId": "scene-002",
+      "section": "robot_family",
+      "sequence": 2,
+      "template": "cartoon_robot_family",
+      "title": "Am I even a robot?",
+      "validation": {
+        "requiredChecks": [
+          "render_success",
+          "labels_visible"
+        ]
+      }
+    },
+    {
+      "background": "auto",
+      "beats": [
+        {
+          "action": "stethoscope",
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "Time for your robot check-up! Every robot has five main parts.",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "First, the structure. That's your body, the frame that holds everything together.",
+          "type": "line"
+        },
+        {
+          "action": "flex",
+          "emotion": "proud",
+          "speaker": "bolt",
+          "text": "Check out these structures!",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "Next, sensors. They help you notice the world, a bit like eyes and ears.",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "Actuators are the parts that move, like your wheels and your arms.",
+          "type": "line"
+        },
+        {
+          "do": "wiggle",
+          "emotion": "happy",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "emotion": "laugh",
+          "speaker": "bolt",
+          "text": "Wheee!",
+          "type": "line"
+        },
+        {
+          "emotion": "worried",
+          "speaker": "maya",
+          "text": "The power source gives you energy. Hmm... you look sleepy. Your battery is low!",
+          "type": "line"
+        },
+        {
+          "do": "plug_in",
+          "type": "action",
+          "who": "maya"
+        },
+        {
+          "id": "charge",
+          "type": "sfx"
+        },
+        {
+          "action": "yawn",
+          "emotion": "sleepy",
+          "speaker": "bolt",
+          "text": "Yaaawn... I'm not sleepy... zzz...",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "And last, the controller. It's your robot brain, and it decides what to do.",
+          "type": "line"
+        },
+        {
+          "action": "hop",
+          "emotion": "happy",
+          "speaker": "bolt",
+          "text": "My brain is fully charged and ready to think!",
+          "type": "line"
+        },
+        {
+          "id": "ding",
+          "type": "sfx"
+        }
+      ],
+      "concepts": [
+        {
+          "beforeBeat": 0,
+          "icon": "parts",
+          "id": "robot_parts",
+          "subtitle": "Five parts every robot needs",
+          "title": "Robot parts"
+        }
+      ],
+      "durationTargetSeconds": 40,
+      "educationalObjective": "The five main parts of a robot: structure, sensors, actuators, power, controller",
+      "engine": "cartoon",
+      "parameters": {
+        "parts": [
+          "structure",
+          "sensors",
+          "actuators",
+          "power",
+          "controller"
+        ]
+      },
+      "sceneId": "scene-003",
+      "section": "checkup",
+      "sequence": 3,
+      "template": "cartoon_robot_checkup",
+      "title": "Robot check-up",
+      "validation": {
+        "requiredChecks": [
+          "render_success",
+          "labels_visible"
+        ]
+      }
+    },
+    {
+      "background": "auto",
+      "beats": [
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "Let's test your distance sensor. It sends out a sound that's too high for people to hear.",
+          "type": "line"
+        },
+        {
+          "do": "ping",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "id": "ping",
+          "type": "sfx"
+        },
+        {
+          "id": "echo",
+          "type": "sfx"
+        },
+        {
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "The sound bounces off things and comes back. The faster the echo comes back, the closer the thing is. Bats do this too!",
+          "type": "line"
+        },
+        {
+          "emotion": "proud",
+          "speaker": "bolt",
+          "text": "So I'm basically a bat. A bat with wheels!",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "Nib, fly over there, please!",
+          "type": "line"
+        },
+        {
+          "do": "fly_to:1.2",
+          "type": "action",
+          "who": "nib"
+        },
+        {
+          "id": "nib_whistle",
+          "type": "sfx",
+          "who": "nib"
+        },
+        {
+          "do": "ping",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "id": "ping",
+          "type": "sfx"
+        },
+        {
+          "id": "echo",
+          "type": "sfx"
+        },
+        {
+          "emotion": "surprised",
+          "speaker": "bolt",
+          "text": "Ping! Nib is 1.2 meters away!",
+          "type": "line"
+        },
+        {
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "Perfect! Your sensor can measure things up to 3 meters away.",
+          "type": "line"
+        },
+        {
+          "do": "fly_to:3.6",
+          "type": "action",
+          "who": "nib"
+        },
+        {
+          "id": "whoosh",
+          "type": "sfx"
+        },
+        {
+          "action": "ping",
+          "emotion": "worried",
+          "speaker": "bolt",
+          "text": "Nib? Nib! My sensor can't find you!",
+          "type": "line"
+        },
+        {
+          "emotion": "thinking",
+          "speaker": "maya",
+          "text": "He flew farther than 3 meters, so he's out of range.",
+          "type": "line"
+        },
+        {
+          "do": "return",
+          "type": "action",
+          "who": "nib"
+        },
+        {
+          "id": "nib_beep",
+          "type": "sfx",
+          "who": "nib"
+        },
+        {
+          "emotion": "happy",
+          "speaker": "bolt",
+          "text": "Phew. Don't scare me like that, buddy!",
+          "type": "line"
+        }
+      ],
+      "concepts": [
+        {
+          "beforeBeat": 0,
+          "icon": "sensor",
+          "id": "distance_sensor",
+          "subtitle": "Ping! How far away is it?",
+          "title": "Distance sensors"
+        }
+      ],
+      "durationTargetSeconds": 45,
+      "educationalObjective": "A distance sensor sends a sound and times the echo; it has a range",
+      "engine": "cartoon",
+      "parameters": {
+        "obstacleDistanceMeters": 1.2,
+        "rangeMeters": 3.0
+      },
+      "sceneId": "scene-004",
+      "section": "sensors",
+      "sequence": 4,
+      "template": "cartoon_sensor_ping",
+      "title": "Sensors: ping!",
+      "validation": {
+        "requiredChecks": [
+          "render_success",
+          "labels_visible"
+        ]
+      },
+      "shots": [
+        {
+          "layout": "illustration",
+          "fromBeat": 0,
+          "toBeat": 4,
+          "kit": {
+            "cues": {
+              "hitOn": "word:bounces",
+              "pulseOn": "word:sends"
+            },
+            "params": {
+              "distance": "$obstacleDistanceMeters",
+              "kind": "sound",
+              "range": "$rangeMeters",
+              "shape": "fan",
+              "target": {
+                "kind": "box",
+                "surface": "soft"
+              }
+            },
+            "primitive": "beam",
+            "title": "Sound out, echo back"
+          }
+        },
+        {
+          "layout": "illustration",
+          "fromBeat": 13,
+          "toBeat": 13,
+          "visual": "sensor_range",
+          "example": "range"
+        },
+        {
+          "layout": "illustration",
+          "fromBeat": 17,
+          "toBeat": 17,
+          "visual": "sensor_out_of_range",
+          "example": "out_of_range"
+        }
+      ]
+    },
+    {
+      "background": "auto",
+      "beats": [
+        {
+          "action": "write_board",
+          "emotion": "thinking",
+          "speaker": "maya",
+          "text": "Now your robot brain needs a rule. Here's a good one.",
+          "type": "line"
+        },
+        {
+          "id": "chalk",
+          "type": "sfx"
+        },
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "If the distance is less than half a meter, stop and turn.",
+          "type": "line"
+        },
+        {
+          "emotion": "thinking",
+          "speaker": "bolt",
+          "text": "Less than half a meter, stop and turn. Got it!",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "Here's how it works. First you sense: your sensor measures the distance. Then you think: you compare it with the rule. Then you act: you keep going, or you stop and turn.",
+          "type": "line"
+        },
+        {
+          "action": "wiggle",
+          "emotion": "laugh",
+          "speaker": "bolt",
+          "text": "Sense, think, act. Like a tiny dance, but with math!",
+          "type": "line"
+        },
+        {
+          "cue": "idea_sting",
+          "type": "music"
+        },
+        {
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "Let's practice. Sense!",
+          "type": "line"
+        },
+        {
+          "do": "drive",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "id": "ping",
+          "type": "sfx"
+        },
+        {
+          "emotion": "happy",
+          "speaker": "bolt",
+          "text": "1.5 meters. Keep going!",
+          "type": "line"
+        },
+        {
+          "emotion": "happy",
+          "speaker": "bolt",
+          "text": "1 meter. Still fine!",
+          "type": "line"
+        },
+        {
+          "emotion": "worried",
+          "speaker": "bolt",
+          "text": "0.6 meters. Getting close...",
+          "type": "line"
+        },
+        {
+          "emotion": "thinking",
+          "speaker": "maya",
+          "text": "Is 0.6 less than 0.5?",
+          "type": "line"
+        },
+        {
+          "emotion": "thinking",
+          "speaker": "bolt",
+          "text": "Nope! Bigger. So I keep going... slowly.",
+          "type": "line"
+        },
+        {
+          "action": "skid",
+          "emotion": "surprised",
+          "speaker": "bolt",
+          "text": "0.4 meters! That's less than half a meter. STOP!",
+          "type": "line"
+        },
+        {
+          "id": "skid",
+          "type": "sfx"
+        },
+        {
+          "emotion": "laugh",
+          "speaker": "maya",
+          "text": "Great stop! A little dramatic, but great.",
+          "type": "line"
+        },
+        {
+          "emotion": "proud",
+          "speaker": "bolt",
+          "text": "Sense, think, act. My antenna is glowing with brain power!",
+          "type": "line"
+        },
+        {
+          "id": "sparkle",
+          "type": "sfx"
+        }
+      ],
+      "concepts": [
+        {
+          "beforeBeat": 0,
+          "icon": "rule",
+          "id": "stop_rule",
+          "subtitle": "Too close? Stop and turn!",
+          "title": "The stop rule"
+        }
+      ],
+      "durationTargetSeconds": 50,
+      "educationalObjective": "Sense, think, act: a controller rule with a 0.5 m threshold",
+      "engine": "cartoon",
+      "parameters": {
+        "readings": [
+          1.5,
+          1.0,
+          0.6,
+          0.4
+        ],
+        "thresholdMeters": 0.5
+      },
+      "sceneId": "scene-005",
+      "section": "the_rule",
+      "sequence": 5,
+      "template": "cartoon_rule_board",
+      "title": "The stop-and-turn rule",
+      "validation": {
+        "requiredChecks": [
+          "render_success",
+          "labels_visible",
+          "sensor_geometry"
+        ]
+      },
+      "shots": [
+        {
+          "layout": "illustration",
+          "fromBeat": 2,
+          "toBeat": 2,
+          "visual": "the_rule",
+          "example": "the_rule"
+        },
+        {
+          "layout": "illustration",
+          "fromBeat": 4,
+          "toBeat": 4,
+          "visual": "sense_think_act",
+          "example": "sta"
+        },
+        {
+          "layout": "illustration",
+          "fromBeat": 10,
+          "toBeat": 15,
+          "kit": {
+            "cues": {
+              "thresholdOn": "word:less",
+              "valueOn": [
+                "word:keep",
+                "word:fine",
+                "word:close",
+                "word:stop"
+              ]
+            },
+            "params": {
+              "max": 2,
+              "min": 0,
+              "style": "readout",
+              "threshold": "$thresholdMeters",
+              "unit": "m",
+              "values": "$readings"
+            },
+            "primitive": "meter",
+            "title": "Distance readout"
+          }
+        }
+      ]
+    },
+    {
+      "background": "auto",
+      "beats": [
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "Actuators turn decisions into movement. Your arm has a servo motor that turns to an exact angle.",
+          "type": "line"
+        },
+        {
+          "action": "wave",
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "Let's try a high-five at 60 degrees!",
+          "type": "line"
+        },
+        {
+          "action": "flex",
+          "emotion": "proud",
+          "speaker": "bolt",
+          "text": "Sixty degrees? Easy peasy. Watch this!",
+          "type": "line"
+        },
+        {
+          "do": "arm_to:30",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "id": "whoosh",
+          "type": "sfx"
+        },
+        {
+          "emotion": "worried",
+          "speaker": "bolt",
+          "text": "Oops! That was only 30 degrees.",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "The servo turns exactly as far as your brain tells it. Try sixty!",
+          "type": "line"
+        },
+        {
+          "do": "arm_to:60",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "id": "clap",
+          "type": "sfx"
+        },
+        {
+          "emotion": "happy",
+          "speaker": "bolt",
+          "text": "60 degrees! High-five!",
+          "type": "line"
+        },
+        {
+          "do": "highfive",
+          "type": "action",
+          "who": "nib"
+        },
+        {
+          "id": "nib_beep",
+          "type": "sfx",
+          "who": "nib"
+        },
+        {
+          "emotion": "laugh",
+          "speaker": "maya",
+          "text": "And a high-one for Nib!",
+          "type": "line"
+        },
+        {
+          "action": "hop",
+          "emotion": "proud",
+          "speaker": "bolt",
+          "text": "Motors turn wheels, servos turn arms, and I turn into a high-five champion!",
+          "type": "line"
+        }
+      ],
+      "concepts": [
+        {
+          "beforeBeat": 0,
+          "icon": "servo",
+          "id": "servo_motor",
+          "subtitle": "Turning to an exact angle",
+          "title": "Servo motors"
+        }
+      ],
+      "durationTargetSeconds": 35,
+      "educationalObjective": "Actuators turn decisions into movement; a servo turns to an exact angle",
+      "engine": "cartoon",
+      "parameters": {
+        "endAngleDegrees": 60,
+        "missAngleDegrees": 30,
+        "startAngleDegrees": 0
+      },
+      "sceneId": "scene-006",
+      "section": "servo",
+      "sequence": 6,
+      "template": "cartoon_servo_highfive",
+      "title": "Actuators: high-five!",
+      "validation": {
+        "requiredChecks": [
+          "render_success",
+          "labels_visible",
+          "joint_constraints"
+        ]
+      }
+    },
+    {
+      "background": "auto",
+      "beats": [
+        {
+          "action": "point",
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "Okay, Bolt. Time for a rematch with the boxes!",
+          "type": "line"
+        },
+        {
+          "action": "drive",
+          "emotion": "proud",
+          "speaker": "bolt",
+          "text": "Sense, think, act. Let's roll!",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "Keep sensing the whole time. The boxes won't move, but you will!",
+          "type": "line"
+        },
+        {
+          "action": "drive",
+          "emotion": "thinking",
+          "speaker": "bolt",
+          "text": "Sensing... sensing... boxes getting closer... still more than half a meter...",
+          "type": "line"
+        },
+        {
+          "id": "motor",
+          "type": "sfx"
+        },
+        {
+          "do": "ping",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "id": "ping",
+          "type": "sfx"
+        },
+        {
+          "action": "stop",
+          "emotion": "thinking",
+          "speaker": "bolt",
+          "text": "Less than half a meter. Stop, and turn!",
+          "type": "line"
+        },
+        {
+          "action": "resume",
+          "emotion": "happy",
+          "speaker": "bolt",
+          "text": "Turning... and the path is clear! Rolling on!",
+          "type": "line"
+        },
+        {
+          "do": "turn",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "do": "resume",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "action": "cheer",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "You did it! No bonk!",
+          "type": "line"
+        },
+        {
+          "cue": "victory_sting",
+          "type": "music"
+        },
+        {
+          "action": "spin",
+          "emotion": "laugh",
+          "speaker": "bolt",
+          "text": "Victory spin!",
+          "type": "line"
+        },
+        {
+          "id": "bonk",
+          "type": "sfx"
+        },
+        {
+          "action": "facepalm",
+          "emotion": "laugh",
+          "speaker": "maya",
+          "text": "Remember, your sensor only sees what's in front of you!",
+          "type": "line"
+        },
+        {
+          "emotion": "dizzy",
+          "speaker": "bolt",
+          "text": "Noted.",
+          "type": "line"
+        }
+      ],
+      "durationTargetSeconds": 30,
+      "educationalObjective": "Applying sense-think-act: stop and turn before the obstacle, then keep going",
+      "engine": "cartoon",
+      "parameters": {
+        "obstacle": "boxes",
+        "thresholdMeters": 0.5
+      },
+      "sceneId": "scene-007",
+      "section": "rule_test",
+      "sequence": 7,
+      "template": "cartoon_obstacle_rematch",
+      "title": "The rematch",
+      "validation": {
+        "requiredChecks": [
+          "render_success",
+          "kinematics_consistency"
+        ]
+      }
+    },
+    {
+      "background": "auto",
+      "beats": [
+        {
+          "cue": "chant_beat",
+          "type": "music"
+        },
+        {
+          "action": "hop",
+          "emotion": "happy",
+          "speaker": "bolt",
+          "text": "Sense!",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "Think!",
+          "type": "line"
+        },
+        {
+          "action": "flex",
+          "emotion": "proud",
+          "speaker": "bolt",
+          "text": "Act!",
+          "type": "line"
+        },
+        {
+          "action": "cheer",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "Robots sense the world, think with a rule, and act with motors. Just like you did today, Bolt!",
+          "type": "line"
+        },
+        {
+          "emotion": "laugh",
+          "speaker": "bolt",
+          "text": "And I only bonked into one door. Well... two doors.",
+          "type": "line"
+        },
+        {
+          "emotion": "thinking",
+          "speaker": "maya",
+          "text": "Here's your question. Which part of a robot measures distance?",
+          "type": "line"
+        },
+        {
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "Think about it, and say your answer out loud!",
+          "type": "line"
+        },
+        {
+          "do": "beep_dance",
+          "type": "action",
+          "who": "nib"
+        },
+        {
+          "id": "nib_beep",
+          "type": "sfx",
+          "who": "nib"
+        },
+        {
+          "emotion": "laugh",
+          "speaker": "bolt",
+          "text": "Nib already knows. Show-off!",
+          "type": "line"
+        },
+        {
+          "action": "wave",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "See you next time on Robotics 101!",
+          "type": "line"
+        },
+        {
+          "cue": "outro",
+          "type": "music"
+        }
+      ],
+      "durationTargetSeconds": 30,
+      "educationalObjective": "Recap sense-think-act and ask a question",
+      "engine": "cartoon",
+      "parameters": {
+        "question": "Which part of a robot measures distance?"
+      },
+      "sceneId": "scene-008",
+      "section": "quiz",
+      "sequence": 8,
+      "template": "cartoon_recap_chant",
+      "title": "Recap and quiz",
+      "validation": {
+        "requiredChecks": [
+          "render_success",
+          "labels_visible"
+        ]
+      }
+    }
+  ]
+}

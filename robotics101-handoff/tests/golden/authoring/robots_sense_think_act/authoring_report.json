@@ -1,0 +1,257 @@
+{
+  "gates": [
+    {
+      "blocking": true,
+      "id": "format.schema",
+      "message": "schema + semantic checks: ok",
+      "ok": true
+    },
+    {
+      "blocking": true,
+      "id": "format.strict",
+      "message": "validate --strict (warnings are errors): ok",
+      "ok": true
+    },
+    {
+      "blocking": true,
+      "id": "format.expand",
+      "message": "expand_episode → 9 scenes; re-validate ok",
+      "ok": true
+    },
+    {
+      "blocking": true,
+      "id": "facts.numbers",
+      "message": "spoken numbers = parameters, verified claims, ranges, canon, one value per quantity: ok",
+      "ok": true
+    },
+    {
+      "blocking": true,
+      "id": "facts.claims",
+      "message": "28 teaching lines mapped to claims: ok",
+      "ok": true
+    },
+    {
+      "blocking": true,
+      "id": "kidsafe",
+      "message": "kid-safe wording + topic deny list: ok",
+      "ok": true
+    },
+    {
+      "blocking": false,
+      "id": "reading_level",
+      "message": "episode FK grade 1.24 (≤ 3.5), avg 4.55 words (≤ 11); outliers none",
+      "ok": true,
+      "value": {
+        "avgWords": 4.55,
+        "fkGrade": 1.24,
+        "maxWords": 18,
+        "sentences": 148,
+        "words": 674
+      }
+    },
+    {
+      "blocking": false,
+      "id": "timing",
+      "message": "estimate 367s: scene-001: est 35s vs target 30s (±10 %); scene-002: est 46s vs target 40s (±10 %); scene-003: est 47s vs target 40s (±10 %); scene-005: est 62s vs target 50s (±10 %); scene-007: est 37s vs target 30s (±10 %)",
+      "ok": false,
+      "value": 367.0
+    },
+    {
+      "blocking": true,
+      "id": "captions",
+      "message": "98 cues, one-line 97% (≥ 80 %), > 2 lines: none; lines ≤ 110 chars (explain ≤ 180): ok",
+      "ok": true
+    },
+    {
+      "blocking": true,
+      "id": "layout",
+      "message": "every explain line in an illustration/solo shot; visuals resolve; gaps consistent: ok",
+      "ok": true
+    },
+    {
+      "blocking": true,
+      "id": "engagement.visual_change",
+      "message": "longest stretch without a visual event 8.43s at 64.7s (≤ 9s; warn > 6s)",
+      "ok": true,
+      "value": 8.427,
+      "warning": true
+    },
+    {
+      "blocking": true,
+      "id": "engagement.gag_density",
+      "message": "26 gags = 4.25/min (≥ 1.5); scenes without one: none; longest gap 43.2s (≤ 45s)",
+      "ok": true,
+      "value": {
+        "longestGapS": 43.17,
+        "perMin": 4.251,
+        "scenesWithout": []
+      }
+    },
+    {
+      "blocking": true,
+      "id": "engagement.reaction_density",
+      "message": "59 reactions + 64 emotion changes = 20.11/min (≥ 3)",
+      "ok": true,
+      "value": 20.109
+    },
+    {
+      "blocking": true,
+      "id": "engagement.monologue",
+      "message": "longest single-speaker run 12.3s ('maya', 215.9) (≤ 15s)",
+      "ok": true,
+      "value": 12.31
+    },
+    {
+      "blocking": true,
+      "id": "engagement.hook",
+      "message": "first gag at 3.6s (≤ 10s); cold open 35.3s (≤ 40s)",
+      "ok": true,
+      "value": {
+        "coldOpenS": 35.3,
+        "firstGagS": 3.6
+      }
+    },
+    {
+      "blocking": true,
+      "id": "engagement.hook_callback",
+      "message": "hook ['boxes', 'boxes', 'boxes', 'bonk']: practice scene references it; last 25% mentions it",
+      "ok": true,
+      "value": {
+        "practice": true,
+        "tail": true
+      }
+    },
+    {
+      "blocking": true,
+      "id": "engagement.chant",
+      "message": "chant cue/scene present; chant ['sense', 'think', 'act']",
+      "ok": true,
+      "value": {
+        "chant": [
+          "sense",
+          "think",
+          "act"
+        ],
+        "cue": true
+      }
+    },
+    {
+      "blocking": true,
+      "id": "engagement.audience_questions",
+      "message": "2 viewer questions (≥ 2), 1 before the last quarter: 'Is 0.6 less than 0.5?'; \"Here's your question. Which part of a robot measur\"",
+      "ok": true,
+      "value": 2
+    },
+    {
+      "blocking": true,
+      "id": "engagement.first_concept",
+      "message": "first concept card at 61.9s (≤ 75s)",
+      "ok": true,
+      "value": 61.896
+    },
+    {
+      "blocking": true,
+      "id": "rubric.accuracy",
+      "message": "critic accuracy 5 (≥ 5, lower of 2 samples)",
+      "ok": true,
+      "value": 5
+    },
+    {
+      "blocking": true,
+      "id": "rubric.clarity",
+      "message": "critic clarity 4 (≥ 4, lower of 2 samples)",
+      "ok": true,
+      "value": 4
+    },
+    {
+      "blocking": true,
+      "id": "rubric.fun",
+      "message": "critic fun 4 (≥ 4, lower of 2 samples)",
+      "ok": true,
+      "value": 4
+    },
+    {
+      "blocking": true,
+      "id": "rubric.engagement",
+      "message": "critic engagement 4 (≥ 4, lower of 2 samples)",
+      "ok": true,
+      "value": 4
+    },
+    {
+      "blocking": true,
+      "id": "rubric.character_voice",
+      "message": "critic character_voice 4 (≥ 4, lower of 2 samples)",
+      "ok": true,
+      "value": 4
+    },
+    {
+      "blocking": true,
+      "id": "rubric.age_fit",
+      "message": "critic age_fit 4 (≥ 4, lower of 2 samples)",
+      "ok": true,
+      "value": 4
+    },
+    {
+      "blocking": true,
+      "id": "rubric.findings",
+      "message": "no blocker/major critic findings",
+      "ok": true
+    },
+    {
+      "blocking": true,
+      "id": "rubric.true_as_stated",
+      "message": "28 teaching lines tagged; not true as stated: none",
+      "ok": true
+    },
+    {
+      "blocking": true,
+      "id": "budget",
+      "message": "spent $0.0000 of $8.00 over 18 calls (fixture)",
+      "ok": true,
+      "value": 0.0
+    }
+  ],
+  "provisional": [
+    "budget.perEpisodeUsd",
+    "budget.monthlyUsd",
+    "engagement",
+    "rubric",
+    "readingLevel",
+    "ageBandDefault",
+    "roles"
+  ],
+  "runId": "r-ccdea6775d9c",
+  "status": "pass",
+  "thresholds": {
+    "engagement": {
+      "audienceQuestionsMin": 2,
+      "coldOpenMaxS": 40.0,
+      "firstConceptMaxS": 75.0,
+      "gagPerMin": 1.5,
+      "gagPerScene": 1,
+      "gagWindowS": 45.0,
+      "hookCallbackTail": 0.25,
+      "hookFirstGagS": 10.0,
+      "monologueMaxS": 15.0,
+      "reactionPerMin": 3.0,
+      "relax9to12": 1.2,
+      "teacher": "maya",
+      "visualChangeMaxS": 9.0,
+      "visualChangeWarnS": 6.0,
+      "wps": 2.6
+    },
+    "readingLevel": {
+      "avgWords": 11,
+      "maxGrade": 3.5,
+      "maxWords": 18
+    },
+    "rubric": {
+      "accuracy": 5,
+      "age_fit": 4,
+      "character_voice": 4,
+      "clarity": 4,
+      "engagement": 4,
+      "fun": 4
+    }
+  }
+}
