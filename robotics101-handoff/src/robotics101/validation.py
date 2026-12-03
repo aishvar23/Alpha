@@ -190,6 +190,19 @@ def _expanded_beats(spec: dict, scene: dict, reg, cache: dict) -> list[dict]:
     return cache["scenes"].get(scene["sceneId"], scene["beats"])
 
 
+def _expanded_range(scene: dict, sh: dict) -> tuple[int, int]:
+    """An authored shot's beat range after ``expand_episode`` (A7 fix): expansion inserts concept stings and shifts
+    the authored shots past them (``insert_concept_stings``), so kit cues must be checked on the shifted range. An
+    already expanded scene (``transitionIn``) is returned unchanged."""
+    if "transitionIn" in scene:
+        return sh["fromBeat"], sh["toBeat"]
+    from robotics101.cartoon.episode import insert_concept_stings
+    probe = {"beats": json.loads(json.dumps(scene["beats"])), "concepts": scene.get("concepts") or [],
+             "shots": [{"fromBeat": sh["fromBeat"], "toBeat": sh["toBeat"]}]}
+    insert_concept_stings(probe)
+    return probe["shots"][0]["fromBeat"], probe["shots"][0]["toBeat"]
+
+
 def _check_cartoon(spec: dict, report: ValidationReport) -> None:
     """v1.1: cast/registry, beats (speakers, emotions, actions, sfx, music), teaching facts, kid-safe wording."""
     from robotics101.cartoon import MUSIC_CUES, SETS, SFX_IDS
@@ -278,8 +291,9 @@ def _check_cartoon(spec: dict, report: ValidationReport) -> None:
                                     "only allowed on a `visual_gap` shot")
             if sh.get("kit"):                                                 # A5/A6 parametric kit
                 from robotics101.kitmeta import kit_problems
-                beats = _expanded_beats(spec, scene, reg, exp_cache)          # shot ranges index the expanded beat list
-                lo, hi = sh["fromBeat"], min(sh["toBeat"], len(beats) - 1)
+                beats = _expanded_beats(spec, scene, reg, exp_cache)          # cues are checked where they render:
+                lo, hi = _expanded_range(scene, sh)                           # authored range shifted like expand
+                hi = min(hi, len(beats) - 1)
                 for msg in kit_problems(sh["kit"], scene.get("parameters") or {}, beats[lo:hi + 1]):
                     report.error(f"{where}.kit", msg)
             if vis == "visual_gap":

@@ -515,8 +515,8 @@
       "shots": [
         {
           "layout": "illustration",
-          "fromBeat": 1,
-          "toBeat": 5,
+          "fromBeat": 0,
+          "toBeat": 4,
           "kit": {
             "primitive": "labeled_parts",
             "title": "Distance sensor",
@@ -547,15 +547,15 @@
         },
         {
           "layout": "illustration",
-          "fromBeat": 14,
-          "toBeat": 14,
+          "fromBeat": 13,
+          "toBeat": 13,
           "visual": "sensor_range",
           "example": "range"
         },
         {
           "layout": "illustration",
-          "fromBeat": 18,
-          "toBeat": 18,
+          "fromBeat": 17,
+          "toBeat": 17,
           "visual": "sensor_out_of_range",
           "example": "out_of_range"
         }
@@ -830,8 +830,8 @@
       "shots": [
         {
           "layout": "illustration",
-          "fromBeat": 1,
-          "toBeat": 1,
+          "fromBeat": 0,
+          "toBeat": 0,
           "kit": {
             "primitive": "compare",
             "title": "Actuators make things move",
@@ -854,15 +854,15 @@
         },
         {
           "layout": "illustration",
-          "fromBeat": 3,
-          "toBeat": 6,
+          "fromBeat": 2,
+          "toBeat": 5,
           "visual": "servo_split",
           "example": "servo_split_30"
         },
         {
           "layout": "illustration",
-          "fromBeat": 7,
-          "toBeat": 7,
+          "fromBeat": 6,
+          "toBeat": 6,
           "kit": {
             "primitive": "flow",
             "title": "Brain to servo to arm",
@@ -906,8 +906,8 @@
         },
         {
           "layout": "illustration",
-          "fromBeat": 8,
-          "toBeat": 10,
+          "fromBeat": 7,
+          "toBeat": 9,
           "kit": {
             "primitive": "steps",
             "title": "High-five in three steps",
