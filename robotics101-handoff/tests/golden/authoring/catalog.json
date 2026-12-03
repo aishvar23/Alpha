@@ -44,7 +44,123 @@
       ]
     }
   },
-  "kit": {},
+  "kit": {
+    "compare": {
+      "cannotShow": [
+        "more than two sides",
+        "tables of numbers"
+      ],
+      "params": {
+        "left": "{title (<=18 chars), vignette|visual|kit}",
+        "right": "{title (<=18 chars), vignette|visual|kit}",
+        "verdict": "none|left|right|both",
+        "verdictLabel": "text"
+      },
+      "presets": {},
+      "shows": [
+        "two titled panels with a vignette",
+        "existing visual or nested kit primitive each and a VS badge",
+        "left then right revealed on cues",
+        "optional verdict"
+      ],
+      "teaches": [
+        "two things side by side",
+        "which is better for what",
+        "differences between two kinds"
+      ]
+    },
+    "flow": {
+      "cannotShow": [
+        "more than 6 nodes",
+        "free-form diagrams",
+        "real data or measurements"
+      ],
+      "params": {
+        "direction": "row|cycle|branch",
+        "edges": "[[from, to] | {from, to, label?}]",
+        "loop": "bool",
+        "nodes": "[{id, label (<=18 chars), icon?}]"
+      },
+      "presets": {
+        "direction": [
+          "row",
+          "cycle",
+          "branch"
+        ]
+      },
+      "shows": [
+        "labelled boxes with optional icons joined by arrows (row",
+        "cycle or branch)",
+        "a dot travelling along the arrows",
+        "the active node pulsing on cues"
+      ],
+      "teaches": [
+        "a sequence of steps",
+        "cause and effect",
+        "a loop or feedback cycle",
+        "a signal path"
+      ]
+    },
+    "labeled_parts": {
+      "cannotShow": [
+        "moving or articulated parts",
+        "exploded or cut-away views",
+        "bodies that are not in the body list"
+      ],
+      "params": {
+        "body": "body name",
+        "highlight": "part id",
+        "parts": "[{id, label (<=18 chars), anchor}]"
+      },
+      "presets": {
+        "body": [
+          "robot",
+          "bolt",
+          "sensor_module",
+          "ir_sensor",
+          "arm",
+          "claw_gripper",
+          "suction_gripper",
+          "soft_gripper"
+        ]
+      },
+      "shows": [
+        "a body (robot",
+        "bolt",
+        "sensor_module",
+        "ir_sensor",
+        "arm",
+        "claw_gripper",
+        "suction_gripper",
+        "soft_gripper) with callout labels pointing at named anchors",
+        "parts revealed on narration cues",
+        "one part highlighted"
+      ],
+      "teaches": [
+        "what the parts of a thing are",
+        "how a part works",
+        "what each part is called"
+      ]
+    },
+    "steps": {
+      "cannotShow": [
+        "branching procedures",
+        "long text steps"
+      ],
+      "params": {
+        "steps": "[{label (<=18 chars), icon?}] (2 to 5)"
+      },
+      "presets": {},
+      "shows": [
+        "numbered cards with an icon and a short label",
+        "checked off one after another on cues"
+      ],
+      "teaches": [
+        "an ordered procedure",
+        "how to do something in a few steps"
+      ]
+    }
+  },
   "music": [
     "chant_beat",
     "concept_sting",
