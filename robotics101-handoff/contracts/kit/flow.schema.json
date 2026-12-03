@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://robotics101.local/contracts/kit/flow.schema.json",
+  "title": "kit flow: boxes/icons linked by arrows, a dot travels, the active node pulses",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "nodes",
+    "edges"
+  ],
+  "properties": {
+    "nodes": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,23}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 18
+          },
+          "icon": {
+            "enum": [
+              "sense",
+              "think",
+              "act",
+              "light",
+              "sound",
+              "wall",
+              "stop",
+              "go",
+              "turn_left",
+              "turn_right",
+              "grab",
+              "release",
+              "lift",
+              "move",
+              "battery",
+              "sensor",
+              "motor",
+              "check",
+              "question"
+            ]
+          }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "oneOf": [
+          {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,23}$"
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,23}$"
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,23}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 12
+              }
+            }
+          }
+        ]
+      }
+    },
+    "loop": {
+      "type": "boolean"
+    },
+    "direction": {
+      "enum": [
+        "row",
+        "cycle",
+        "branch"
+      ]
+    }
+  }
+}

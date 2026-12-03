@@ -412,7 +412,58 @@
                     "maxLength": 120
                   }
                 }
+              },
+              "kit": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "primitive",
+                  "params"
+                ],
+                "description": "A5/A6 (PLAN-authoring §5.4, ADR-036): parametric kit visual instead of a library `visual` name. Params are data only (checked against contracts/kit/<primitive>.schema.json); `$name` strings resolve to scene parameters; cues reference words spoken / sfx played in the covered beats.",
+                "properties": {
+                  "primitive": {
+                    "enum": [
+                      "labeled_parts",
+                      "flow",
+                      "beam",
+                      "meter",
+                      "steps",
+                      "compare",
+                      "track_map"
+                    ]
+                  },
+                  "params": {
+                    "type": "object"
+                  },
+                  "cues": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 40
+                  }
+                }
               }
+            },
+            "not": {
+              "required": [
+                "visual",
+                "kit"
+              ]
             }
           }
         }

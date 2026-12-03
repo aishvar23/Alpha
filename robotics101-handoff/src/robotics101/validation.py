@@ -175,6 +175,21 @@ def _check_sections(spec: dict, report: ValidationReport) -> None:
         prev = theme
 
 
+def _expanded_beats(spec: dict, scene: dict, reg, cache: dict) -> list[dict]:
+    """Beats of ``scene`` after ``expand_episode`` (shot ranges and kit cues index this list). An already expanded
+    scene (has ``transitionIn``) is used as is; if expansion fails, the authored beats are the fallback."""
+    if "transitionIn" in scene:
+        return scene["beats"]
+    if "scenes" not in cache:
+        try:
+            from robotics101.cartoon.episode import expand_episode
+            cache["scenes"] = {s["sceneId"]: s["beats"]
+                               for s in expand_episode(json.loads(json.dumps(spec)), reg)["scenes"]}
+        except Exception:
+            cache["scenes"] = {}
+    return cache["scenes"].get(scene["sceneId"], scene["beats"])
+
+
 def _check_cartoon(spec: dict, report: ValidationReport) -> None:
     """v1.1: cast/registry, beats (speakers, emotions, actions, sfx, music), teaching facts, kid-safe wording."""
     from robotics101.cartoon import MUSIC_CUES, SETS, SFX_IDS
@@ -186,6 +201,7 @@ def _check_cartoon(spec: dict, report: ValidationReport) -> None:
     except (OSError, ValueError, RegistryError) as e:
         report.error("$.characters", f"character registry unavailable: {e}")
         return
+    exp_cache: dict = {}
     cast = spec["characters"]
     for i, cid in enumerate(cast):
         if reg.get(cid) is None:
@@ -260,6 +276,12 @@ def _check_cartoon(spec: dict, report: ValidationReport) -> None:
             if (vis == "visual_gap") != bool(sh.get("gap")):                # A4 explicit placeholder
                 report.error(where, "a `visual_gap` placeholder shot needs its `gap` {gapId, what}, and `gap` is "
                                     "only allowed on a `visual_gap` shot")
+            if sh.get("kit"):                                                 # A5/A6 parametric kit
+                from robotics101.kitmeta import kit_problems
+                beats = _expanded_beats(spec, scene, reg, exp_cache)          # shot ranges index the expanded beat list
+                lo, hi = sh["fromBeat"], min(sh["toBeat"], len(beats) - 1)
+                for msg in kit_problems(sh["kit"], scene.get("parameters") or {}, beats[lo:hi + 1]):
+                    report.error(f"{where}.kit", msg)
             if vis == "visual_gap":
                 pass
             elif vis and not vis.startswith(("concept_", "example_", "part_")):

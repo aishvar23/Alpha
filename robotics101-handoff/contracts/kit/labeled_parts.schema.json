@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://robotics101.local/contracts/kit/labeled_parts.schema.json",
+  "title": "kit labeled_parts: a body with callouts that pop in on cue words (PLAN-authoring §5.3)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "body",
+    "parts"
+  ],
+  "properties": {
+    "body": {
+      "enum": [
+        "arm",
+        "bolt",
+        "claw_gripper",
+        "ir_sensor",
+        "robot",
+        "sensor_module",
+        "soft_gripper",
+        "suction_gripper"
+      ]
+    },
+    "parts": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "anchor"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,23}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 18
+          },
+          "anchor": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "highlight": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,23}$"
+    }
+  }
+}

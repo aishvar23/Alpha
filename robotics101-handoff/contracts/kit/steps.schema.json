@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://robotics101.local/contracts/kit/steps.schema.json",
+  "title": "kit steps: a numbered sequence of 2-6 panels that light up in order with check marks",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "steps"
+  ],
+  "properties": {
+    "steps": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 18
+          },
+          "icon": {
+            "enum": [
+              "sense",
+              "think",
+              "act",
+              "light",
+              "sound",
+              "wall",
+              "stop",
+              "go",
+              "turn_left",
+              "turn_right",
+              "grab",
+              "release",
+              "lift",
+              "move",
+              "battery",
+              "sensor",
+              "motor",
+              "check",
+              "question"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

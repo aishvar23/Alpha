@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://robotics101.local/contracts/kit/compare.schema.json",
+  "title": "kit compare: two animated panels side by side with a 'vs' divider and an optional winner badge",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "left",
+    "right"
+  ],
+  "properties": {
+    "left": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 18
+        },
+        "kit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "primitive",
+            "params"
+          ],
+          "properties": {
+            "primitive": {
+              "enum": [
+                "labeled_parts",
+                "flow",
+                "beam",
+                "meter",
+                "steps",
+                "track_map"
+              ]
+            },
+            "params": {
+              "type": "object"
+            }
+          }
+        },
+        "vignette": {
+          "enum": [
+            "vacuum",
+            "rover",
+            "arm"
+          ]
+        },
+        "visual": {
+          "type": "string"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "kit"
+          ]
+        },
+        {
+          "required": [
+            "vignette"
+          ]
+        },
+        {
+          "required": [
+            "visual"
+          ]
+        }
+      ]
+    },
+    "right": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 18
+        },
+        "kit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "primitive",
+            "params"
+          ],
+          "properties": {
+            "primitive": {
+              "enum": [
+                "labeled_parts",
+                "flow",
+                "beam",
+                "meter",
+                "steps",
+                "track_map"
+              ]
+            },
+            "params": {
+              "type": "object"
+            }
+          }
+        },
+        "vignette": {
+          "enum": [
+            "vacuum",
+            "rover",
+            "arm"
+          ]
+        },
+        "visual": {
+          "type": "string"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "kit"
+          ]
+        },
+        {
+          "required": [
+            "vignette"
+          ]
+        },
+        {
+          "required": [
+            "visual"
+          ]
+        }
+      ]
+    },
+    "verdict": {
+      "enum": [
+        "left",
+        "right",
+        "tie",
+        "none"
+      ]
+    },
+    "verdictLabel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 18
+    }
+  }
+}
