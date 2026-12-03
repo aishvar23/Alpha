@@ -34,6 +34,15 @@ CASES = {
     "meter_bar": ("meter", {**BASE, "title": "Grip strength", "cues": {"valueOn": [0.5, 2.0]},
                             "params": {"style": "bar", "min": 0, "max": 10, "values": [3, 9], "threshold": 8,
                                        "alertWhen": "above", "label": "squeeze"}}, 3.5),
+    "parts_arm": ("labeled_parts", {**BASE, "title": "Parts of an arm", "cues": {"revealOn": [0.4, 0.8, 1.2]},
+                                    "params": {"body": "arm", "parts": [
+                                        {"id": "base", "label": "base", "anchor": "base"},
+                                        {"id": "joint", "label": "joint", "anchor": "joint_2"},
+                                        {"id": "grip", "label": "gripper", "anchor": "gripper"}]}}, 2.0),
+    "parts_suction": ("labeled_parts", {**BASE, "title": "Suction gripper", "cues": {"revealOn": [0.4, 0.8]},
+                                        "params": {"body": "suction_gripper", "parts": [
+                                            {"id": "hose", "label": "air hose", "anchor": "hose"},
+                                            {"id": "cup", "label": "suction cup", "anchor": "cup"}]}}, 2.0),
     "track_line": ("track_map", {**BASE, "title": "Follow the line", "cues": {"startOn": [0.4]},
                                  "params": {"map": "line", "track": "s_curve", "path": "follow_line",
                                             "robot": {"body": "bolt", "sensors": ["down_left", "down_right"]}}}, 2.6),
@@ -181,3 +190,50 @@ def test_threshold_and_param_refs_resolve_before_schema_check():
     assert kit_problems(kit, {"readings": [1.5, 0.4], "t": 0.5}, []) == []
     assert any("$t" in m for m in kit_problems(kit, {"readings": [1.0]}, []))
     assert kit_problems(kit, {"readings": [1.5, 9.9], "t": 0.5}, [])           # resolved value outside min..max
+
+
+# ------------------------------------------------------------------ parts must be attached (no floating pieces)
+
+def _components(parts, eps=0.012):
+    boxes = []
+    for m in parts:
+        if m.get_width() <= 0 and m.get_height() <= 0:
+            continue
+        boxes.append((m.get_left()[0] - eps, m.get_right()[0] + eps, m.get_bottom()[1] - eps, m.get_top()[1] + eps))
+    comp = list(range(len(boxes)))
+
+    def find(i):
+        while comp[i] != i:
+            comp[i] = comp[comp[i]]
+            i = comp[i]
+        return i
+    for i, a in enumerate(boxes):
+        for j, b in enumerate(boxes[:i]):
+            if a[0] <= b[1] and b[0] <= a[1] and a[2] <= b[3] and b[2] <= a[3]:
+                comp[find(i)] = find(j)
+    return len({find(i) for i in range(len(boxes))})
+
+
+@pytest.mark.parametrize("name", ["robot", "arm", "claw_gripper", "suction_gripper", "soft_gripper", "ir_sensor"])
+def test_body_parts_are_attached_through_the_animation(name):
+    pytest.importorskip("manim")
+    from robotics101.cartoon.kit.bodies import body
+    for t in (0.0, 0.7, 1.4, 2.1, 2.8):
+        g = body(name, t)
+        parts = [m for m in g.submobjects if not getattr(m, "decor", False) and m.get_width() < 3.99]
+        assert _components(parts) == 1, f"{name} has a floating part at t={t}"
+
+
+def test_compare_arm_gripper_is_attached_to_the_arm_tip_in_every_phase():
+    pytest.importorskip("manim")
+    import numpy as np
+    from robotics101.cartoon import vignettes as V
+    from robotics101.cartoon.kit import arm_rig
+    for t in np.linspace(0.0, V.ARM_PERIOD, 17):
+        target, _ = V.arm_target(float(t))
+        _, tip = V._ik(target)
+        gr = arm_rig.gripper(tip, 0.088)
+        assert _components(list(gr.submobjects), 0.002) == 1
+        wrist = gr.submobjects[-1].get_center()
+        assert np.allclose(wrist[:2], tip[:2], atol=1e-6)               # joint sits exactly on the arm tip
+        assert gr.get_top()[1] >= tip[1] - 1e-6 and gr.get_bottom()[1] < tip[1]

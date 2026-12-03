@@ -30,7 +30,11 @@ def _panel_visual(panel: dict, t: float, ctx: dict, box):
     if panel.get("vignette"):
         from robotics101.cartoon.vignettes import vignette
         x0, y0, x1, y1 = box
-        v = vignette(panel["vignette"], t)
+        if panel["vignette"] == "arm":                          # kit arm: gripper attached to the arm tip
+            from robotics101.cartoon.kit.arm_rig import arm as kit_arm
+            v = kit_arm(t)
+        else:
+            v = vignette(panel["vignette"], t)
         v.scale(min((x1 - x0 - 0.4) / max(v.width, 0.01), (y1 - y0 - 0.4) / max(v.height, 0.01)))
         return VGroup(board(box, "#FFFFFF"), v.move_to([(x0 + x1) / 2, (y0 + y1) / 2, 0]))
     from robotics101.cartoon.visuals import visual
