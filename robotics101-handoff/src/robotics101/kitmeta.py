@@ -133,6 +133,31 @@ def semantic_problems(primitive: str, params: dict, depth: int = 0) -> list[str]
                 from robotics101.cartoon.visuals import all_visuals          # lazy (manim)
                 if panel["visual"] not in all_visuals():
                     out.append(f"{side}: unknown library visual {panel['visual']!r}")
+    elif primitive == "beam":
+        if params.get("range") and params["distance"] > params["range"]:
+            out.append("distance is larger than range")
+        if params["kind"] == "sound" and params["target"]["surface"] in ("black", "shiny") and params.get("reflect") is False:
+            out.append("reflect=false hides the echo; leave reflect out for sound")
+    elif primitive == "meter":
+        lo, hi = params.get("min", 0), params.get("max", 100)
+        if lo >= hi:
+            out.append("min must be below max")
+        for v in params["values"]:
+            if not lo <= v <= hi:
+                out.append(f"value {v} outside min..max ({lo}..{hi})")
+        if "threshold" in params and not lo <= params["threshold"] <= hi:
+            out.append("threshold outside min..max")
+        if params["style"] == "graph" and len(params["values"]) < 2:
+            out.append("a graph needs at least 2 values")
+    elif primitive == "track_map":
+        path, mp = params["path"], params["map"]
+        track = params.get("track", "straight")
+        if path == "stop_before" and not params.get("obstacles"):
+            out.append("stop_before needs at least one obstacle")
+        if path != "stop_before" and mp != "line":
+            out.append(f"path {path!r} needs map 'line'")
+        if path == "overshoot_turn" and not (track == "corner" or (isinstance(track, list) and len(track) >= 3)):
+            out.append("overshoot_turn needs track 'corner' or a polyline with a corner (3+ points)")
     for lab in _labels(params):
         if len(lab) > LABEL_MAX and primitive != "compare":
             out.append(f"label {lab!r} longer than {LABEL_MAX} chars")
@@ -177,10 +202,10 @@ def cue_problems(primitive: str, cues: dict, beats: list[dict]) -> list[str]:
 def kit_problems(kit: dict, scene_params: dict, beats: list[dict]) -> list[str]:
     """Everything ``_check_cartoon`` checks for a shot's ``kit`` object."""
     prim, params = kit.get("primitive"), kit.get("params") or {}
-    out = kit_param_problems(prim, params)
-    for ref in param_refs(params):
-        if ref not in scene_params:
-            out.append(f"${ref} does not resolve to a scene parameter")
+    missing = [r for r in param_refs(params) if r not in scene_params]
+    out = [f"${ref} does not resolve to a scene parameter" for ref in missing]
+    if not missing:                                   # numbers/lists given as "$name" are checked after resolving
+        out += kit_param_problems(prim, resolve(params, scene_params))
     if not out:
         out += cue_problems(prim, kit.get("cues") or {}, beats)
     return out

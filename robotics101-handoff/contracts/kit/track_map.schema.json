@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://robotics101.local/contracts/kit/track_map.schema.json",
+  "title": "kit track_map: top-down map where a robot drives a scripted path; sensor footprints update and a trail draws",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "map",
+    "path"
+  ],
+  "properties": {
+    "map": {
+      "enum": [
+        "line",
+        "room",
+        "grid"
+      ]
+    },
+    "track": {
+      "oneOf": [
+        {
+          "enum": [
+            "straight",
+            "curve",
+            "s_curve",
+            "corner",
+            "loop"
+          ]
+        },
+        {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 16,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      ]
+    },
+    "robot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "body": {
+          "enum": [
+            "bolt",
+            "robot"
+          ]
+        },
+        "sensors": {
+          "type": "array",
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "front",
+              "down",
+              "down_left",
+              "down_right"
+            ]
+          }
+        }
+      }
+    },
+    "obstacles": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "x",
+          "y"
+        ],
+        "properties": {
+          "x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "path": {
+      "enum": [
+        "follow_line",
+        "zigzag",
+        "stop_before",
+        "overshoot_turn"
+      ]
+    },
+    "speed": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 3
+    }
+  }
+}

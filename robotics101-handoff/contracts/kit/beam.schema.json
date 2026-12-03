@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://robotics101.local/contracts/kit/beam.schema.json",
+  "title": "kit beam: an emitter sends a sound/light/laser pulse out to a target and (depending on the surface) back",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "target",
+    "distance"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "sound",
+        "light",
+        "laser"
+      ]
+    },
+    "shape": {
+      "enum": [
+        "cone",
+        "ray",
+        "fan"
+      ]
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "surface"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "wall",
+            "box",
+            "floor"
+          ]
+        },
+        "surface": {
+          "enum": [
+            "white",
+            "black",
+            "shiny",
+            "soft"
+          ]
+        }
+      }
+    },
+    "distance": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 100
+    },
+    "range": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 100
+    },
+    "unit": {
+      "type": "string",
+      "maxLength": 6
+    },
+    "reflect": {
+      "type": "boolean"
+    }
+  }
+}

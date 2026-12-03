@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://robotics101.local/contracts/kit/meter.schema.json",
+  "title": "kit meter: a gauge, bar, number readout or tiny line graph whose value moves through values[] on cues",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "style",
+    "values"
+  ],
+  "properties": {
+    "style": {
+      "enum": [
+        "gauge",
+        "bar",
+        "readout",
+        "graph"
+      ]
+    },
+    "min": {
+      "type": "number"
+    },
+    "max": {
+      "type": "number"
+    },
+    "unit": {
+      "type": "string",
+      "maxLength": 6
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 18
+    },
+    "values": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "number"
+      }
+    },
+    "threshold": {
+      "type": "number"
+    },
+    "alertWhen": {
+      "enum": [
+        "below",
+        "above"
+      ]
+    }
+  }
+}
