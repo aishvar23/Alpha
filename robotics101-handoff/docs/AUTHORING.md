@@ -86,3 +86,50 @@ blocked.
   `visual_gap` count as teaching/example visuals. `approvals.code_sha256` now also hashes `cartoon/kit/*.py`
   (honest: kit code draws frames). These change the code hash, so the 9 ep-001 locks are refreshed by frame-identical
   re-previews after A6 (see PROGRESS).
+
+## A5–A6 — visual kit + coverage
+See PROGRESS (A5/A6 rows), `docs/COVERAGE-authoring.md`, contracts/kit/, `cartoon/kit/`, tests/golden/kit/.
+
+## A7 — end-to-end fixture run (episode-1 topic), golden spec, malformed-output tests
+- `authoring/pipeline.py` `run(request, out_root, fixture_dir, mode="fixture", allowlist, revise_rounds=2)` and CLI
+  `robotics101 authoring run <request.json> --fixtures DIR [--allowlist Y] [--out out/authoring]`. Stages:
+  plan → research (allowlist filter; fixture "web" = `<fixtures>/pages.json` url → stored page) → extract → verify
+  (`independence.verify_claims`, deterministic) → outline → **R1 packet** → script (one call per scene) →
+  [gates → critique (critic + critic_second; the lower score counts) → revise] ≤ 2 rounds (gate errors skip the
+  critic and go straight to revise) → bind (catalogue names, kit params/cues via `kitmeta.kit_problems`, gaps →
+  placeholders) → final gates (A3 gates + `format.strict` + `rubric.*` + `budget`) → `episode.source.json`,
+  `screenplay.md`, **R2 packet**, `run.json`. Every model call goes through `LLMProvider.complete` (budget guard +
+  trace). Any failure raises (`AuthoringError` / `ProviderOutputError` / `MissingFixture` / `BudgetExceeded`) and
+  leaves **no** `episode.source.json`. Nothing approves R1/R2.
+- Run dir `out/authoring/<episodeId>/<runId>/` (runId = sha12 of the normalised request + prompt versions + roles +
+  mode): request, curriculum, sources (+ pages/), facts.extracted, facts, verify, outline, line_claims,
+  critique/pass-N, revisions/round-N, visual_bindings, visual_gaps, authoring_report, episode.source.json,
+  screenplay.md, review/R1.json + R2.json, trace.jsonl, run.json.
+- The teaching-line → claim map comes from the script stage (after R1), so it lives in `line_claims.json`, not in the
+  R1-hashed `facts.json` (an R1 approval stays valid while the script is written); gates merge the two.
+- Authored specs are schema 1.3 (`example` on derived template shots). Header (title, cast, set, music, publishing,
+  `sources[]` = verified claims behind teaching lines) is assembled deterministically, not by the model.
+- Hand-written fixtures: `authoring/handwritten_ep001.py` (plan/research/extract/outline from the A3 material, the 8
+  ep-001 scenes, critique/revise/bind written by hand; scene-004's first draft over-claims the sensor range so the
+  critic's accuracy blocker → one revise round is exercised; bind adds a sound `beam` (scene-004 beats 0–4) and a
+  distance `meter` (scene-005 beats 10–15)). `build()` replays them through `ScriptedProvider` (new, call-order
+  outputs, $0) wrapped in `RecordingProvider` → `tests/fixtures/authoring/robots_sense_think_act/<key>.json`
+  (18 fixtures) + request.json + pages.json. Rebuild after a prompt/registry/catalogue change (keys change);
+  `test_fixtures_are_current` catches drift.
+- Golden: `tests/golden/authoring/robots_sense_think_act/episode.source.json` + `authoring_report.json`
+  (byte-identical across runs; validate --strict, all gates, expand idempotence).
+- `tests/test_authoring_a7.py`: golden run (artifacts, byte identity, rerun identity, trace = 18 fixture calls at
+  $0, packets never approved, CLI, live/record refuse without opt-in, missing fixture names its key) + 17
+  malformed-output cases (truncated JSON, unknown template/sfx/visual/kit primitive, bad kit params, unresolved
+  `$param`, Nib speaking, number not in parameters, fabricated citation, syndicated second source, unverified claim
+  in dialogue, caption overflow, missing hook callback, missing chant, 12 s+ without a visual change, low fun score)
+  + over-budget stop before the first call. Each yields its specific error and no spec.
+- Gate additions: `facts.claims` blocks a teaching line backed only by a `single_source` **numeric** claim (§3.4);
+  `captions` also enforces the §5.1 line limits (≤ 110 chars, explain ≤ 180).
+- Fix found by A7 (shared validation, not lock-hashed): `_check_cartoon` checked kit cues on the authored shot range
+  against the *expanded* beat list, but `expand_episode` shifts authored shots past inserted concept stings, so the
+  check was off by one in scenes with a concept card (and the A5/A6 demo specs were authored to the wrong indices —
+  their cues fell back to even spacing at render). The validator now shifts the range like expand does; the demo
+  specs were re-indexed to authored beats.
+- Not wired yet (later milestones): `render` does not call `review.render_allowed` for authored specs; live research
+  (web search/fetch) and the Anthropic provider path are A8.
