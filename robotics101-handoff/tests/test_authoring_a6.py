@@ -127,3 +127,57 @@ def test_compare_of_two_beams_draws(tmp_path):
            "params": {"left": {"title": "white", "kit": {"primitive": "beam", "params": beam}},
                       "right": {"title": "black", "kit": {"primitive": "beam", "params": black}}}}
     assert_golden(frame("kit_compare", ctx, 2.6), "kit_compare_beams", tmp_path)
+
+
+# ------------------------------------------------------------------ coverage report
+
+def test_coverage_report_meets_target_and_is_committed():
+    from robotics101.authoring import coverage as CV
+    rep = CV.coverage()
+    assert rep["needed"] == 23 and rep["covered"] >= 19 and rep["meetsTarget"]
+    by_ep = {t["episode"]: t["covered"] for t in rep["topics"]}
+    assert by_ep == {2: 7, 3: 7, 4: 5}
+    assert rep["coverageWithoutKit"] < 0.3                                   # the kit is what makes the plan work
+    gaps = {r["id"] for r in rep["visuals"] if r["status"] != "covered"}
+    assert gaps == {"bolt_belly_sensor_side", "grip_strength", "dof_joints", "gripper_open_close"}
+    committed = (ROOT / "docs" / "COVERAGE-authoring.md").read_text()
+    assert committed == CV.markdown(rep), "regenerate: robotics101 authoring coverage --out docs/COVERAGE-authoring.md"
+    assert json.loads((ROOT / "docs" / "COVERAGE-authoring.json").read_text()) == rep
+
+
+def test_coverage_rules_cannot_show_blocks_and_missing_keywords_are_named():
+    from robotics101.authoring import coverage as CV
+    cat = {"templates": {}, "visuals": {}, "vignettes": {}, "visualPrefixes": {},
+           "kit": {"meter": {"shows": ["bar", "threshold", "squish_animation"], "cannotShow": ["squish_animation"]}}}
+    seq = {"topics": [{"topicId": "t", "title": "t", "episode": 9, "expectedVisuals": [
+        {"id": "a", "need": "a", "keywords": ["bar", "threshold"]},
+        {"id": "b", "need": "b", "keywords": ["bar", "squish_animation"]},
+        {"id": "c", "need": "c", "keywords": ["teleport"]}]}]}
+    ents = [{"kind": "kit", "name": "meter", **cat["kit"]["meter"], "teaches": [], "presets": {}}]
+    import robotics101.authoring.coverage as mod
+    orig = mod.C.entries
+    mod.C.entries = lambda c=None: ents
+    try:
+        rep = CV.coverage(episodes=(9,), seq=seq)
+    finally:
+        mod.C.entries = orig
+    st = {r["id"]: r for r in rep["visuals"]}
+    assert st["a"]["status"] == "covered" and st["b"]["status"] == "partial" and st["c"]["status"] == "gap"
+    assert st["b"]["missingKeywords"] == ["squish_animation"] or st["b"]["coveredBy"] == []
+    assert rep["coverage"] == round(1 / 3, 3)
+
+
+def test_cli_coverage(capsys, tmp_path):
+    from robotics101.cli import main
+    out = tmp_path / "c.md"
+    assert main(["authoring", "coverage", "--out", str(out)]) == 0
+    assert "19 of 23" in capsys.readouterr().out and out.with_suffix(".json").is_file()
+
+
+def test_threshold_and_param_refs_resolve_before_schema_check():
+    from robotics101.kitmeta import kit_problems
+    kit = {"primitive": "meter", "params": {"style": "readout", "unit": "m", "max": 2, "values": "$readings",
+                                            "threshold": "$t"}}
+    assert kit_problems(kit, {"readings": [1.5, 0.4], "t": 0.5}, []) == []
+    assert any("$t" in m for m in kit_problems(kit, {"readings": [1.0]}, []))
+    assert kit_problems(kit, {"readings": [1.5, 9.9], "t": 0.5}, [])           # resolved value outside min..max

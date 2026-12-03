@@ -45,10 +45,70 @@
     }
   },
   "kit": {
+    "beam": {
+      "cannotShow": [
+        "more than one target",
+        "moving targets",
+        "refraction",
+        "side-by-side without compare"
+      ],
+      "params": {
+        "distance": "number or $param",
+        "kind": "sound|light|laser",
+        "range": "number",
+        "reflect": "bool",
+        "shape": "cone|ray|fan",
+        "target": "{kind: wall|box|floor, surface: white|black|shiny|soft}",
+        "unit": "text"
+      },
+      "presets": {
+        "kind": [
+          "sound",
+          "light",
+          "laser"
+        ],
+        "shape": [
+          "cone",
+          "ray",
+          "fan"
+        ],
+        "surface": [
+          "white",
+          "black",
+          "shiny",
+          "soft"
+        ]
+      },
+      "shows": [
+        "light",
+        "sound",
+        "laser",
+        "pulse",
+        "reflect",
+        "echo",
+        "absorb",
+        "scatter",
+        "distance",
+        "surface_white",
+        "surface_black",
+        "surface_shiny",
+        "surface_soft",
+        "cone",
+        "ray",
+        "fan"
+      ],
+      "teaches": [
+        "how a sensor sends out a pulse and gets it back",
+        "reflection",
+        "echo",
+        "why some surfaces fool a sensor"
+      ]
+    },
     "compare": {
       "cannotShow": [
         "more than two sides",
-        "tables of numbers"
+        "tables of numbers",
+        "a compare inside a compare"
       ],
       "params": {
         "left": "{title (<=18 chars), vignette|visual|kit}",
@@ -58,15 +118,22 @@
       },
       "presets": {},
       "shows": [
-        "two titled panels with a vignette",
-        "existing visual or nested kit primitive each and a VS badge",
-        "left then right revealed on cues",
-        "optional verdict"
+        "compare",
+        "side_by_side",
+        "verdict",
+        "sound",
+        "light",
+        "surface_white",
+        "surface_black",
+        "top_down",
+        "gripper_silhouettes",
+        "vignettes"
       ],
       "teaches": [
         "two things side by side",
         "which is better for what",
-        "differences between two kinds"
+        "differences between two kinds",
+        "one versus two"
       ]
     },
     "flow": {
@@ -89,23 +156,29 @@
         ]
       },
       "shows": [
-        "labelled boxes with optional icons joined by arrows (row",
-        "cycle or branch)",
-        "a dot travelling along the arrows",
-        "the active node pulsing on cues"
+        "flow_chain",
+        "flow_cycle",
+        "flow_branch",
+        "loop",
+        "decision",
+        "sense_think_act",
+        "arrows",
+        "icons"
       ],
       "teaches": [
         "a sequence of steps",
         "cause and effect",
         "a loop or feedback cycle",
-        "a signal path"
+        "a signal path",
+        "a decision"
       ]
     },
     "labeled_parts": {
       "cannotShow": [
-        "moving or articulated parts",
-        "exploded or cut-away views",
-        "bodies that are not in the body list"
+        "articulated_arm",
+        "articulated_gripper",
+        "exploded views",
+        "cut-away views"
       ],
       "params": {
         "body": "body name",
@@ -125,21 +198,66 @@
         ]
       },
       "shows": [
-        "a body (robot",
-        "bolt",
+        "parts",
+        "callouts",
+        "labels",
         "sensor_module",
         "ir_sensor",
-        "arm",
+        "arm_body",
+        "robot_body",
+        "bolt_body",
         "claw_gripper",
         "suction_gripper",
-        "soft_gripper) with callout labels pointing at named anchors",
-        "parts revealed on narration cues",
-        "one part highlighted"
+        "soft_gripper",
+        "gripper_silhouettes"
       ],
       "teaches": [
         "what the parts of a thing are",
         "how a part works",
         "what each part is called"
+      ]
+    },
+    "meter": {
+      "cannotShow": [
+        "squish_animation",
+        "more than one value series",
+        "real-time data"
+      ],
+      "params": {
+        "alertWhen": "below|above",
+        "label": "text",
+        "max": "number",
+        "min": "number",
+        "style": "gauge|bar|readout|graph",
+        "threshold": "number",
+        "unit": "text",
+        "values": "[numbers] or $param"
+      },
+      "presets": {
+        "style": [
+          "gauge",
+          "bar",
+          "readout",
+          "graph"
+        ]
+      },
+      "shows": [
+        "gauge",
+        "bar",
+        "readout",
+        "graph",
+        "value_change",
+        "threshold",
+        "angle",
+        "distance",
+        "reading_over_time"
+      ],
+      "teaches": [
+        "how a reading changes",
+        "a threshold",
+        "a value over time",
+        "an angle",
+        "how much of something"
       ]
     },
     "steps": {
@@ -148,16 +266,68 @@
         "long text steps"
       ],
       "params": {
-        "steps": "[{label (<=18 chars), icon?}] (2 to 5)"
+        "steps": "[{label (<=18 chars), icon?}] (2 to 6)"
       },
       "presets": {},
       "shows": [
-        "numbered cards with an icon and a short label",
-        "checked off one after another on cues"
+        "sequence",
+        "numbered_steps",
+        "check_marks",
+        "icons"
       ],
       "teaches": [
         "an ordered procedure",
-        "how to do something in a few steps"
+        "how to do something in a few steps",
+        "a sequence"
+      ]
+    },
+    "track_map": {
+      "cannotShow": [
+        "side_view",
+        "articulated parts",
+        "more than 4 obstacles",
+        "a robot that learns"
+      ],
+      "params": {
+        "map": "line|room|grid",
+        "obstacles": "[{x, y}]",
+        "path": "follow_line|zigzag|stop_before|overshoot_turn",
+        "robot": "{body: bolt|robot, sensors: [front, down, down_left, down_right]}",
+        "speed": "number",
+        "track": "preset or polyline"
+      },
+      "presets": {
+        "path": [
+          "follow_line",
+          "zigzag",
+          "stop_before",
+          "overshoot_turn"
+        ],
+        "track": [
+          "straight",
+          "curve",
+          "s_curve",
+          "corner",
+          "loop"
+        ]
+      },
+      "shows": [
+        "top_down",
+        "line_track",
+        "path_follow_line",
+        "path_zigzag",
+        "path_overshoot",
+        "stop_before",
+        "drive",
+        "obstacle",
+        "sensor_footprint",
+        "trail"
+      ],
+      "teaches": [
+        "how a robot moves on a map",
+        "following a line",
+        "stopping before an obstacle",
+        "steering mistakes"
       ]
     }
   },
@@ -418,7 +588,8 @@
         "angle",
         "gauge",
         "arm_to",
-        "highfive"
+        "highfive",
+        "bolt_arm_action"
       ],
       "teaches": [
         "servo_motor",

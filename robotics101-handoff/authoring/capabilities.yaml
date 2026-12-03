@@ -37,7 +37,7 @@ templates:
     cannotShow: [two-rule steering, graph]
   cartoon_servo_highfive:
     teaches: [servo_motor, angle, actuator]
-    shows: [servo, angle, gauge, arm_to, highfive]
+    shows: [servo, angle, gauge, arm_to, highfive, bolt_arm_action]
     needs: ["a line with the target angle", "a miss with the wrong angle"]
     params: {startAngleDegrees: "deg", endAngleDegrees: "target deg (canon 60)", missAngleDegrees: "miss deg"}
     cannotShow: [articulated_arm, gripper]
@@ -103,25 +103,43 @@ backgrounds: [blueprint, control_room, lab_bench, museum, quiz_stage, sound_lab,
 kit:
   labeled_parts:
     teaches: [what the parts of a thing are, how a part works, what each part is called]
-    shows: [a body (robot, bolt, sensor_module, ir_sensor, arm, claw_gripper, suction_gripper, soft_gripper) with callout labels pointing at named anchors, parts revealed on narration cues, one part highlighted]
+    shows: [parts, callouts, labels, sensor_module, ir_sensor, arm_body, robot_body, bolt_body, claw_gripper, suction_gripper, soft_gripper, gripper_silhouettes]
     params: {body: body name, parts: "[{id, label (<=18 chars), anchor}]", highlight: part id}
-    cannotShow: [moving or articulated parts, exploded or cut-away views, bodies that are not in the body list]
+    cannotShow: [articulated_arm, articulated_gripper, exploded views, cut-away views]
     presets: {body: [robot, bolt, sensor_module, ir_sensor, arm, claw_gripper, suction_gripper, soft_gripper]}
   flow:
-    teaches: [a sequence of steps, cause and effect, a loop or feedback cycle, a signal path]
-    shows: [labelled boxes with optional icons joined by arrows (row, cycle or branch), a dot travelling along the arrows, the active node pulsing on cues]
+    teaches: [a sequence of steps, cause and effect, a loop or feedback cycle, a signal path, a decision]
+    shows: [flow_chain, flow_cycle, flow_branch, loop, decision, sense_think_act, arrows, icons]
     params: {nodes: "[{id, label (<=18 chars), icon?}]", edges: "[[from, to] | {from, to, label?}]", direction: row|cycle|branch, loop: bool}
     cannotShow: [more than 6 nodes, free-form diagrams, real data or measurements]
     presets: {direction: [row, cycle, branch]}
   steps:
-    teaches: [an ordered procedure, how to do something in a few steps]
-    shows: [numbered cards with an icon and a short label, checked off one after another on cues]
-    params: {steps: "[{label (<=18 chars), icon?}] (2 to 5)"}
+    teaches: [an ordered procedure, how to do something in a few steps, a sequence]
+    shows: [sequence, numbered_steps, check_marks, icons]
+    params: {steps: "[{label (<=18 chars), icon?}] (2 to 6)"}
     cannotShow: [branching procedures, long text steps]
     presets: {}
   compare:
-    teaches: [two things side by side, which is better for what, differences between two kinds]
-    shows: [two titled panels with a vignette, existing visual or nested kit primitive each and a VS badge, left then right revealed on cues, optional verdict]
+    teaches: [two things side by side, which is better for what, differences between two kinds, one versus two]
+    shows: [compare, side_by_side, verdict, sound, light, surface_white, surface_black, top_down, gripper_silhouettes, vignettes]
     params: {left: "{title (<=18 chars), vignette|visual|kit}", right: "{title (<=18 chars), vignette|visual|kit}", verdict: none|left|right|both, verdictLabel: text}
-    cannotShow: [more than two sides, tables of numbers]
+    cannotShow: [more than two sides, tables of numbers, a compare inside a compare]
     presets: {}
+  beam:
+    teaches: [how a sensor sends out a pulse and gets it back, reflection, echo, why some surfaces fool a sensor]
+    shows: [light, sound, laser, pulse, reflect, echo, absorb, scatter, distance, surface_white, surface_black, surface_shiny, surface_soft, cone, ray, fan]
+    params: {kind: sound|light|laser, shape: cone|ray|fan, target: "{kind: wall|box|floor, surface: white|black|shiny|soft}", distance: "number or $param", range: number, unit: text, reflect: bool}
+    cannotShow: [more than one target, moving targets, refraction, side-by-side without compare]
+    presets: {kind: [sound, light, laser], surface: [white, black, shiny, soft], shape: [cone, ray, fan]}
+  meter:
+    teaches: [how a reading changes, a threshold, a value over time, an angle, how much of something]
+    shows: [gauge, bar, readout, graph, value_change, threshold, angle, distance, reading_over_time]
+    params: {style: gauge|bar|readout|graph, min: number, max: number, unit: text, label: text, values: "[numbers] or $param", threshold: number, alertWhen: below|above}
+    cannotShow: [squish_animation, more than one value series, real-time data]
+    presets: {style: [gauge, bar, readout, graph]}
+  track_map:
+    teaches: [how a robot moves on a map, following a line, stopping before an obstacle, steering mistakes]
+    shows: [top_down, line_track, path_follow_line, path_zigzag, path_overshoot, stop_before, drive, obstacle, sensor_footprint, trail]
+    params: {map: line|room|grid, track: "preset or polyline", robot: "{body: bolt|robot, sensors: [front, down, down_left, down_right]}", obstacles: "[{x, y}]", path: follow_line|zigzag|stop_before|overshoot_turn, speed: number}
+    cannotShow: [side_view, articulated parts, more than 4 obstacles, a robot that learns]
+    presets: {track: [straight, curve, s_curve, corner, loop], path: [follow_line, zigzag, stop_before, overshoot_turn]}

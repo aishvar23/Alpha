@@ -238,6 +238,7 @@ Design: `cartoon/episode.py::expand_episode(spec, registry)` (idempotent) adds g
 | A3 | Deterministic gates (numbers/canon/ranges/teaching lines/kid-safe/caption/layout dry runs, reading level), source independence, engagement gate calibrated on ep-001 (+ QA `engagement.*`), `authoring gate` | **done** (see git log) |
 | A4 | Visual-gap report + `visual_gap` placeholder (golden) + QA `authoring.visual_gaps` (hard) + publish/R3 blockers; kit render hooks; scene-lock hash now includes cartoon/kit | **done** (see git log; ep-001 locks pending frame-identical carry-over after A6) |
 | A5 | Visual kit part 1: `kit` shot field (ADR-030, schemas 1.1–1.3 additive), per-primitive schemas (contracts/kit), `labeled_parts`, `flow`, `steps`, `compare`; goldens + demo spec examples/kit-demo-a5.json | **done** (see git log; awaiting owner review of goldens in tests/golden/kit) |
+| A6 | Visual kit part 2: `beam`, `meter` (gauge/bar/readout/graph), `track_map` (presets); `$param` resolved before schema check; capability cards; **coverage report** (`robotics101 authoring coverage`, docs/COVERAGE-authoring.md): ep-002..004 19/23 = 83 % (kit-less 22 %) | **done** (see git log; awaiting owner review of goldens in tests/golden/kit) |
 Notes: details in docs/AUTHORING.md. Provisional (user-tunable) defaults live in authoring/config.yaml and curriculum/sequence.yaml.
 
 ## M01 status vs acceptance (tasks/M01_LOCAL_VERTICAL_SLICE.md)

@@ -79,6 +79,20 @@ def _extra(asub) -> None:
     _extra2(asub)
 
 
+def _cmd_coverage(args) -> int:
+    import json
+    from robotics101.authoring import coverage as CV
+    rep = CV.coverage()
+    if args.json:
+        print(json.dumps(rep, indent=2))
+    else:
+        print(CV.markdown(rep), end="")
+    if args.out:
+        Path(args.out).write_text(CV.markdown(rep), encoding="utf-8")
+        Path(args.out).with_suffix(".json").write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8")
+    return 0 if rep["meetsTarget"] else 1
+
+
 def _cmd_gaps(args) -> int:
     from robotics101.authoring.gaps import apply_placeholders, gap_problems, load_gaps
     gaps = load_gaps(args.gaps)
@@ -104,6 +118,10 @@ def _cmd_gaps(args) -> int:
 
 
 def _extra2(asub) -> None:
+    cv = asub.add_parser("coverage", help="A6: coverage of ep-002..004 expectedVisuals by the catalogue (exit 1 below 80 %)")
+    cv.add_argument("--out", help="write the markdown report here (+ .json beside it)")
+    cv.add_argument("--json", action="store_true")
+    cv.set_defaults(func=_cmd_coverage)
     g = asub.add_parser("gaps", help="A4: print a visual_gaps.json report; --spec checks placeholder consistency, "
                                      "--apply OUT writes the spec with VISUAL COMING SOON placeholder shots")
     g.add_argument("gaps", type=Path)

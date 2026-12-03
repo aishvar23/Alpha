@@ -1,0 +1,384 @@
+{
+  "schema": "robotics101.authoring.coverage/1",
+  "episodes": [
+    2,
+    3,
+    4
+  ],
+  "target": 0.8,
+  "method": "every expectedVisuals keyword must be in one catalogue entry's `shows` and none in its `cannotShow` (authoring/capabilities.yaml cards + code inventory)",
+  "needed": 23,
+  "covered": 19,
+  "coverage": 0.826,
+  "withoutKit": 5,
+  "coverageWithoutKit": 0.217,
+  "meetsTarget": true,
+  "topics": [
+    {
+      "topicId": "distance_with_light",
+      "episode": 2,
+      "title": "Seeing distance with light",
+      "needed": 7,
+      "covered": 7,
+      "coverage": 1.0,
+      "gaps": []
+    },
+    {
+      "topicId": "line_following",
+      "episode": 3,
+      "title": "Follow that line!",
+      "needed": 8,
+      "covered": 7,
+      "coverage": 0.875,
+      "gaps": [
+        "bolt_belly_sensor_side"
+      ]
+    },
+    {
+      "topicId": "arms_and_grippers",
+      "episode": 4,
+      "title": "Grab it, Bolt!",
+      "needed": 8,
+      "covered": 5,
+      "coverage": 0.625,
+      "gaps": [
+        "grip_strength",
+        "dof_joints",
+        "gripper_open_close"
+      ]
+    }
+  ],
+  "visuals": [
+    {
+      "topicId": "distance_with_light",
+      "episode": 2,
+      "id": "ir_sensor_parts",
+      "need": "IR sensor parts (emitter, receiver, lens)",
+      "status": "covered",
+      "coveredBy": [
+        "kit:labeled_parts"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": false,
+      "usesKit": true
+    },
+    {
+      "topicId": "distance_with_light",
+      "episode": 2,
+      "id": "light_bounce",
+      "need": "light pulse goes out, bounces off a wall, comes back",
+      "status": "covered",
+      "coveredBy": [
+        "kit:beam"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": false,
+      "usesKit": true
+    },
+    {
+      "topicId": "distance_with_light",
+      "episode": 2,
+      "id": "sound_vs_light",
+      "need": "sound sensor vs light sensor side by side",
+      "status": "covered",
+      "coveredBy": [
+        "kit:compare"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": false,
+      "usesKit": true
+    },
+    {
+      "topicId": "distance_with_light",
+      "episode": 2,
+      "id": "distance_readout",
+      "need": "distance readout dropping as Bolt approaches",
+      "status": "covered",
+      "coveredBy": [
+        "template:cartoon_rule_board",
+        "visual:rule_test",
+        "kit:meter"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": true,
+      "usesKit": false
+    },
+    {
+      "topicId": "distance_with_light",
+      "episode": 2,
+      "id": "tricky_surfaces",
+      "need": "black/shiny surfaces fool the light sensor (absorb/scatter)",
+      "status": "covered",
+      "coveredBy": [
+        "kit:beam"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": false,
+      "usesKit": true
+    },
+    {
+      "topicId": "distance_with_light",
+      "episode": 2,
+      "id": "stop_before_wall",
+      "need": "Bolt stops before the wall using the light sensor",
+      "status": "covered",
+      "coveredBy": [
+        "template:cartoon_obstacle_rematch",
+        "kit:track_map"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": true,
+      "usesKit": false
+    },
+    {
+      "topicId": "distance_with_light",
+      "episode": 2,
+      "id": "sta_recap",
+      "need": "sense -> think -> act recap with the new sensor",
+      "status": "covered",
+      "coveredBy": [
+        "visual:sense_think_act",
+        "kit:flow"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": true,
+      "usesKit": false
+    },
+    {
+      "topicId": "line_following",
+      "episode": 3,
+      "id": "track_top_down",
+      "need": "top-down track with a black line, robot on it",
+      "status": "covered",
+      "coveredBy": [
+        "kit:track_map"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": false,
+      "usesKit": true
+    },
+    {
+      "topicId": "line_following",
+      "episode": 3,
+      "id": "down_sensor_white_black",
+      "need": "downward light sensor: white reflects a lot, black little",
+      "status": "covered",
+      "coveredBy": [
+        "kit:compare"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": false,
+      "usesKit": true
+    },
+    {
+      "topicId": "line_following",
+      "episode": 3,
+      "id": "reading_over_time",
+      "need": "sensor reading light/dark over time",
+      "status": "covered",
+      "coveredBy": [
+        "kit:meter"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": false,
+      "usesKit": true
+    },
+    {
+      "topicId": "line_following",
+      "episode": 3,
+      "id": "decision_rules",
+      "need": "decision: on black turn one way, on white turn the other",
+      "status": "covered",
+      "coveredBy": [
+        "kit:flow"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": false,
+      "usesKit": true
+    },
+    {
+      "topicId": "line_following",
+      "episode": 3,
+      "id": "zigzag",
+      "need": "zigzag 'wiggle' along the line",
+      "status": "covered",
+      "coveredBy": [
+        "kit:track_map"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": false,
+      "usesKit": true
+    },
+    {
+      "topicId": "line_following",
+      "episode": 3,
+      "id": "one_vs_two_sensors",
+      "need": "one sensor vs two sensors",
+      "status": "covered",
+      "coveredBy": [
+        "kit:compare"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": false,
+      "usesKit": true
+    },
+    {
+      "topicId": "line_following",
+      "episode": 3,
+      "id": "overshoot_corner",
+      "need": "Bolt overshoots a sharp corner (gag)",
+      "status": "covered",
+      "coveredBy": [
+        "kit:track_map"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": false,
+      "usesKit": true
+    },
+    {
+      "topicId": "line_following",
+      "episode": 3,
+      "id": "bolt_belly_sensor_side",
+      "need": "side view of Bolt with the sensor under his belly",
+      "status": "gap",
+      "coveredBy": [],
+      "bestPartial": [],
+      "missingKeywords": [
+        "bolt_rig_variant",
+        "side_view"
+      ],
+      "coveredWithoutKit": false,
+      "usesKit": false
+    },
+    {
+      "topicId": "arms_and_grippers",
+      "episode": 4,
+      "id": "arm_parts",
+      "need": "arm parts: base, joints, links, gripper",
+      "status": "covered",
+      "coveredBy": [
+        "kit:labeled_parts"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": false,
+      "usesKit": true
+    },
+    {
+      "topicId": "arms_and_grippers",
+      "episode": 4,
+      "id": "pick_place_sequence",
+      "need": "pick-and-place sequence",
+      "status": "covered",
+      "coveredBy": [
+        "kit:steps"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": false,
+      "usesKit": true
+    },
+    {
+      "topicId": "arms_and_grippers",
+      "episode": 4,
+      "id": "joint_angle",
+      "need": "joint angle for each joint",
+      "status": "covered",
+      "coveredBy": [
+        "template:cartoon_servo_highfive",
+        "visual:servo_dial",
+        "kit:meter"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": true,
+      "usesKit": false
+    },
+    {
+      "topicId": "arms_and_grippers",
+      "episode": 4,
+      "id": "gripper_types",
+      "need": "gripper types (claw, suction, soft) compared",
+      "status": "covered",
+      "coveredBy": [
+        "kit:compare"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": false,
+      "usesKit": true
+    },
+    {
+      "topicId": "arms_and_grippers",
+      "episode": 4,
+      "id": "grip_strength",
+      "need": "grip strength: too soft drops, too hard squishes",
+      "status": "partial",
+      "coveredBy": [],
+      "bestPartial": [
+        "kit:meter"
+      ],
+      "missingKeywords": [
+        "squish_animation"
+      ],
+      "coveredWithoutKit": false,
+      "usesKit": false
+    },
+    {
+      "topicId": "arms_and_grippers",
+      "episode": 4,
+      "id": "dof_joints",
+      "need": "degrees of freedom: each joint moves separately",
+      "status": "gap",
+      "coveredBy": [],
+      "bestPartial": [],
+      "missingKeywords": [
+        "articulated_arm"
+      ],
+      "coveredWithoutKit": false,
+      "usesKit": false
+    },
+    {
+      "topicId": "arms_and_grippers",
+      "episode": 4,
+      "id": "gripper_open_close",
+      "need": "gripper opening/closing on an object",
+      "status": "gap",
+      "coveredBy": [],
+      "bestPartial": [],
+      "missingKeywords": [
+        "articulated_gripper"
+      ],
+      "coveredWithoutKit": false,
+      "usesKit": false
+    },
+    {
+      "topicId": "arms_and_grippers",
+      "episode": 4,
+      "id": "noodle_arms_gag",
+      "need": "Bolt tries to grab with noodle arms (gag)",
+      "status": "covered",
+      "coveredBy": [
+        "template:cartoon_servo_highfive"
+      ],
+      "bestPartial": [],
+      "missingKeywords": [],
+      "coveredWithoutKit": true,
+      "usesKit": false
+    }
+  ]
+}
