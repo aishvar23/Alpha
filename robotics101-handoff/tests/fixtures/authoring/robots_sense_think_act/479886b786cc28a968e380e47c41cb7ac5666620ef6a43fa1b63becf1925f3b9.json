@@ -1,0 +1,159 @@
+{
+  "key": "479886b786cc28a968e380e47c41cb7ac5666620ef6a43fa1b63becf1925f3b9",
+  "model": "claude-opus-5.5",
+  "output": {
+    "lineClaims": [
+      {
+        "beat": 0,
+        "claimIds": [
+          "c-09",
+          "c-18"
+        ]
+      },
+      {
+        "beat": 2,
+        "claimIds": [
+          "c-18"
+        ]
+      },
+      {
+        "beat": 5,
+        "claimIds": [
+          "c-18"
+        ]
+      },
+      {
+        "beat": 6,
+        "claimIds": [
+          "c-18"
+        ]
+      },
+      {
+        "beat": 9,
+        "claimIds": [
+          "c-18"
+        ]
+      }
+    ],
+    "scene": {
+      "background": "auto",
+      "beats": [
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "Actuators turn decisions into movement. Your arm has a servo motor that turns to an exact angle.",
+          "type": "line"
+        },
+        {
+          "action": "wave",
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "Let's try a high-five at 60 degrees!",
+          "type": "line"
+        },
+        {
+          "action": "flex",
+          "emotion": "proud",
+          "speaker": "bolt",
+          "text": "Sixty degrees? Easy peasy. Watch this!",
+          "type": "line"
+        },
+        {
+          "do": "arm_to:30",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "id": "whoosh",
+          "type": "sfx"
+        },
+        {
+          "emotion": "worried",
+          "speaker": "bolt",
+          "text": "Oops! That was only 30 degrees.",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "The servo turns exactly as far as your brain tells it. Try sixty!",
+          "type": "line"
+        },
+        {
+          "do": "arm_to:60",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "id": "clap",
+          "type": "sfx"
+        },
+        {
+          "emotion": "happy",
+          "speaker": "bolt",
+          "text": "60 degrees! High-five!",
+          "type": "line"
+        },
+        {
+          "do": "highfive",
+          "type": "action",
+          "who": "nib"
+        },
+        {
+          "id": "nib_beep",
+          "type": "sfx",
+          "who": "nib"
+        },
+        {
+          "emotion": "laugh",
+          "speaker": "maya",
+          "text": "And a high-one for Nib!",
+          "type": "line"
+        },
+        {
+          "action": "hop",
+          "emotion": "proud",
+          "speaker": "bolt",
+          "text": "Motors turn wheels, servos turn arms, and I turn into a high-five champion!",
+          "type": "line"
+        }
+      ],
+      "concepts": [
+        {
+          "beforeBeat": 0,
+          "icon": "servo",
+          "id": "servo_motor",
+          "subtitle": "Turning to an exact angle",
+          "title": "Servo motors"
+        }
+      ],
+      "durationTargetSeconds": 35,
+      "educationalObjective": "Actuators turn decisions into movement; a servo turns to an exact angle",
+      "engine": "cartoon",
+      "parameters": {
+        "endAngleDegrees": 60,
+        "missAngleDegrees": 30,
+        "startAngleDegrees": 0
+      },
+      "sceneId": "scene-006",
+      "section": "servo",
+      "sequence": 6,
+      "template": "cartoon_servo_highfive",
+      "title": "Actuators: high-five!",
+      "validation": {
+        "requiredChecks": [
+          "render_success",
+          "labels_visible",
+          "joint_constraints"
+        ]
+      }
+    }
+  },
+  "promptId": "script",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0
+  }
+}

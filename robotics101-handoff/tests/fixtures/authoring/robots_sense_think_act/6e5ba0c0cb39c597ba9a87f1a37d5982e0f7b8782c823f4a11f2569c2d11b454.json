@@ -1,0 +1,231 @@
+{
+  "key": "6e5ba0c0cb39c597ba9a87f1a37d5982e0f7b8782c823f4a11f2569c2d11b454",
+  "model": "claude-opus-5.5",
+  "output": {
+    "bindings": [
+      {
+        "fromBeat": 5,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-002",
+        "template": "cartoon_robot_family",
+        "toBeat": 5
+      },
+      {
+        "fromBeat": 8,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-002",
+        "template": "cartoon_robot_family",
+        "toBeat": 8
+      },
+      {
+        "fromBeat": 9,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-002",
+        "template": "cartoon_robot_family",
+        "toBeat": 9
+      },
+      {
+        "fromBeat": 1,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-003",
+        "template": "cartoon_robot_checkup",
+        "toBeat": 1
+      },
+      {
+        "fromBeat": 3,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-003",
+        "template": "cartoon_robot_checkup",
+        "toBeat": 3
+      },
+      {
+        "fromBeat": 4,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-003",
+        "template": "cartoon_robot_checkup",
+        "toBeat": 4
+      },
+      {
+        "fromBeat": 7,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-003",
+        "template": "cartoon_robot_checkup",
+        "toBeat": 7
+      },
+      {
+        "fromBeat": 11,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-003",
+        "template": "cartoon_robot_checkup",
+        "toBeat": 11
+      },
+      {
+        "concept": "distance_sensor",
+        "fromBeat": 0,
+        "intent": "the sound goes out, bounces off the box and comes back",
+        "justification": "kit beam (sound fan) shows the ping travelling out and the echo returning, cued on the words sends/bounces; echo_diagram is a still picture",
+        "kind": "kit",
+        "kit": {
+          "cues": {
+            "hitOn": "word:bounces",
+            "pulseOn": "word:sends"
+          },
+          "params": {
+            "distance": "$obstacleDistanceMeters",
+            "kind": "sound",
+            "range": "$rangeMeters",
+            "shape": "fan",
+            "target": {
+              "kind": "box",
+              "surface": "soft"
+            }
+          },
+          "primitive": "beam",
+          "title": "Sound out, echo back"
+        },
+        "sceneId": "scene-004",
+        "toBeat": 4
+      },
+      {
+        "fromBeat": 13,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-004",
+        "template": "cartoon_sensor_ping",
+        "toBeat": 13
+      },
+      {
+        "fromBeat": 17,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-004",
+        "template": "cartoon_sensor_ping",
+        "toBeat": 17
+      },
+      {
+        "fromBeat": 2,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-005",
+        "template": "cartoon_rule_board",
+        "toBeat": 2
+      },
+      {
+        "fromBeat": 4,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-005",
+        "template": "cartoon_rule_board",
+        "toBeat": 4
+      },
+      {
+        "concept": "stop_rule",
+        "fromBeat": 10,
+        "intent": "the distance readout drops past the threshold and Bolt stops",
+        "justification": "kit meter (readout) steps through the scene's readings against the 0.5 m threshold, one value per spoken reading",
+        "kind": "kit",
+        "kit": {
+          "cues": {
+            "thresholdOn": "word:less",
+            "valueOn": [
+              "word:keep",
+              "word:fine",
+              "word:close",
+              "word:stop"
+            ]
+          },
+          "params": {
+            "max": 2,
+            "min": 0,
+            "style": "readout",
+            "threshold": "$thresholdMeters",
+            "unit": "m",
+            "values": "$readings"
+          },
+          "primitive": "meter",
+          "title": "Distance readout"
+        },
+        "sceneId": "scene-005",
+        "toBeat": 15
+      },
+      {
+        "fromBeat": 0,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-006",
+        "template": "cartoon_servo_highfive",
+        "toBeat": 0
+      },
+      {
+        "fromBeat": 2,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-006",
+        "template": "cartoon_servo_highfive",
+        "toBeat": 2
+      },
+      {
+        "fromBeat": 5,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-006",
+        "template": "cartoon_servo_highfive",
+        "toBeat": 5
+      },
+      {
+        "fromBeat": 6,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-006",
+        "template": "cartoon_servo_highfive",
+        "toBeat": 6
+      },
+      {
+        "fromBeat": 9,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-006",
+        "template": "cartoon_servo_highfive",
+        "toBeat": 9
+      },
+      {
+        "fromBeat": 0,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-007",
+        "template": "cartoon_obstacle_rematch",
+        "toBeat": 0
+      },
+      {
+        "fromBeat": 6,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-008",
+        "template": "cartoon_recap_chant",
+        "toBeat": 6
+      },
+      {
+        "fromBeat": 7,
+        "justification": "the scene template's default teaching shot covers this line",
+        "kind": "template",
+        "sceneId": "scene-008",
+        "template": "cartoon_recap_chant",
+        "toBeat": 7
+      }
+    ],
+    "gaps": []
+  },
+  "promptId": "bind",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "key": "97b0e6572ce78f51852a2323bc4e9baaca52f7dd02e7ced2249325bf28de6525",
+  "model": "claude-opus-5.5",
+  "output": {
+    "lineClaims": [
+      {
+        "beat": 5,
+        "claimIds": [
+          "c-02"
+        ]
+      },
+      {
+        "beat": 8,
+        "claimIds": [
+          "c-03",
+          "c-04"
+        ]
+      },
+      {
+        "beat": 9,
+        "claimIds": [
+          "c-05"
+        ]
+      }
+    ],
+    "scene": {
+      "background": "auto",
+      "beats": [
+        {
+          "emotion": "worried",
+          "speaker": "bolt",
+          "text": "Wait a second. Maya... am I even a real robot?",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "Let's find out! A robot is a machine that can sense the world, think about what it senses, and then act.",
+          "type": "line"
+        },
+        {
+          "emotion": "thinking",
+          "speaker": "bolt",
+          "text": "Sense, think, act. Got it! So my cousin the toaster is a robot!",
+          "type": "line"
+        },
+        {
+          "id": "toaster_pop",
+          "type": "sfx"
+        },
+        {
+          "do": "flinch",
+          "emotion": "surprised",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "emotion": "laugh",
+          "speaker": "maya",
+          "text": "The toaster doesn't think. It just makes toast. Sometimes very crispy toast.",
+          "type": "line"
+        },
+        {
+          "action": "open_album",
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "But look, here's your real robot family!",
+          "type": "line"
+        },
+        {
+          "id": "page_flip",
+          "type": "sfx"
+        },
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "A robot vacuum senses dirt and cleans the floor. A factory arm builds things, piece by piece.",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "And a space rover explores far-away places, all by itself!",
+          "type": "line"
+        },
+        {
+          "id": "sparkle",
+          "type": "sfx"
+        },
+        {
+          "action": "flex",
+          "emotion": "proud",
+          "speaker": "bolt",
+          "text": "Wow. I come from a very hard-working family.",
+          "type": "line"
+        }
+      ],
+      "concepts": [
+        {
+          "beforeBeat": 1,
+          "icon": "robot",
+          "id": "what_is_a_robot",
+          "subtitle": "It can sense, think and act",
+          "title": "What is a robot?"
+        }
+      ],
+      "durationTargetSeconds": 40,
+      "educationalObjective": "A robot is a machine that can sense, think and act; examples of robots",
+      "engine": "cartoon",
+      "parameters": {
+        "examples": [
+          "robot vacuum",
+          "factory arm",
+          "space rover"
+        ]
+      },
+      "sceneId": "scene-002",
+      "section": "robot_family",
+      "sequence": 2,
+      "template": "cartoon_robot_family",
+      "title": "Am I even a robot?",
+      "validation": {
+        "requiredChecks": [
+          "render_success",
+          "labels_visible"
+        ]
+      }
+    }
+  },
+  "promptId": "script",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0
+  }
+}

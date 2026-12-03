@@ -1,0 +1,125 @@
+{
+  "key": "af2876186342b3d58062d67c3c3a3c33057fc432dd2b23c7061c7768cd70bfd2",
+  "model": "claude-opus-5.5",
+  "output": {
+    "lineClaims": [],
+    "scene": {
+      "background": "auto",
+      "beats": [
+        {
+          "cue": "theme_intro",
+          "type": "music"
+        },
+        {
+          "do": "zoom",
+          "seconds": 1.2,
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "id": "zoom",
+          "type": "sfx"
+        },
+        {
+          "id": "bonk",
+          "type": "sfx"
+        },
+        {
+          "do": "dizzy",
+          "emotion": "dizzy",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "id": "stars",
+          "type": "sfx"
+        },
+        {
+          "emotion": "dizzy",
+          "speaker": "bolt",
+          "text": "Ow! Who put a wall there?",
+          "type": "line"
+        },
+        {
+          "action": "facepalm",
+          "emotion": "laugh",
+          "speaker": "maya",
+          "text": "Bolt, that's not a wall. It's a pile of boxes. It's been there since Tuesday!",
+          "type": "line"
+        },
+        {
+          "emotion": "surprised",
+          "speaker": "bolt",
+          "text": "Tuesday? That's sneaky! Boxes should beep before they jump out at people.",
+          "type": "line"
+        },
+        {
+          "do": "land",
+          "type": "action",
+          "who": "nib"
+        },
+        {
+          "id": "nib_beep",
+          "type": "sfx",
+          "who": "nib"
+        },
+        {
+          "do": "fall",
+          "type": "action",
+          "who": "nib"
+        },
+        {
+          "id": "boing",
+          "type": "sfx"
+        },
+        {
+          "action": "point",
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "Boxes don't beep, silly. Robots have to notice things by themselves. Today, you're going to learn how!",
+          "type": "line"
+        },
+        {
+          "action": "hop",
+          "emotion": "happy",
+          "speaker": "bolt",
+          "text": "Ooh! Is it a dance?",
+          "type": "line"
+        },
+        {
+          "action": "cheer",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "Even better. It's Robotics 101!",
+          "type": "line"
+        },
+        {
+          "cue": "title_sting",
+          "type": "music"
+        }
+      ],
+      "durationTargetSeconds": 30,
+      "educationalObjective": "Hook: robots need to notice the world around them",
+      "engine": "cartoon",
+      "parameters": {
+        "obstacle": "boxes"
+      },
+      "sceneId": "scene-001",
+      "section": "cold_open",
+      "sequence": 1,
+      "template": "cartoon_cold_open",
+      "title": "Cold open: Bolt bumps into everything",
+      "validation": {
+        "requiredChecks": [
+          "render_success",
+          "labels_visible"
+        ]
+      }
+    }
+  },
+  "promptId": "script",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0
+  }
+}

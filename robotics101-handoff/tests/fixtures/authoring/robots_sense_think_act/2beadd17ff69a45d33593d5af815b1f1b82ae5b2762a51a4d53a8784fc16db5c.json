@@ -1,0 +1,72 @@
+{
+  "key": "2beadd17ff69a45d33593d5af815b1f1b82ae5b2762a51a4d53a8784fc16db5c",
+  "model": "claude-opus-5.5",
+  "output": {
+    "canonRecap": [],
+    "concepts": [
+      {
+        "icon": "robot",
+        "id": "what_is_a_robot",
+        "term": "robot",
+        "title": "What is a robot?"
+      },
+      {
+        "icon": "parts",
+        "id": "robot_parts",
+        "term": "actuator",
+        "title": "Robot parts"
+      },
+      {
+        "icon": "sensor",
+        "id": "distance_sensor",
+        "term": "sensor",
+        "title": "Distance sensor"
+      },
+      {
+        "icon": "rule",
+        "id": "stop_rule",
+        "term": "threshold",
+        "title": "The stop rule"
+      }
+    ],
+    "newVocabulary": [
+      "robot",
+      "sense",
+      "think",
+      "act",
+      "sensor",
+      "actuator",
+      "controller",
+      "servo",
+      "threshold"
+    ],
+    "objectives": [
+      "Explain that a robot senses, thinks and acts",
+      "Name the main parts of a robot",
+      "Describe how a distance sensor and a stop rule help a robot avoid obstacles"
+    ],
+    "prerequisites": [],
+    "researchQuestions": [
+      "What makes a machine a robot (sense, think, act)?",
+      "Is a toaster a robot? (common misconception)",
+      "What everyday robots can children recognise (vacuum, factory arm, rover)?",
+      "What are the main parts of a robot?",
+      "How does an ultrasonic distance sensor measure distance with an echo?",
+      "What range can a hobby ultrasonic sensor measure (min and max)?",
+      "How does a simple stop rule with a distance threshold work?",
+      "What is a servo motor and what angles can a hobby servo turn to?"
+    ],
+    "reuses": [],
+    "standards": [
+      "NGSS K-2-ETS1-1",
+      "CSTA 1A-CS-01"
+    ],
+    "title": "Bolt Bumps Into Everything",
+    "topicId": "robots_sense_think_act"
+  },
+  "promptId": "plan",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0
+  }
+}

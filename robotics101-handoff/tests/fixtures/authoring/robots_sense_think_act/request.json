@@ -1,0 +1,21 @@
+{
+  "topicId": "robots_sense_think_act",
+  "topic": "What a robot is: it senses, thinks and acts",
+  "episodeNumber": 1,
+  "ageBand": "6-9",
+  "audience": "beginner",
+  "durationTargetSeconds": 300,
+  "learningObjectives": [
+    "Explain that a robot senses, thinks and acts",
+    "Name the main parts of a robot",
+    "Describe how a distance sensor and a stop rule help a robot avoid obstacles"
+  ],
+  "madeForKids": true,
+  "cast": [
+    "bolt",
+    "maya",
+    "nib"
+  ],
+  "budgetUsd": 8.0,
+  "mode": "fixture"
+}

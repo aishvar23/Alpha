@@ -1,0 +1,9 @@
+{
+  "https://copycat.fixture.test/reprint/robots-distance": "../../../golden/authoring/robots_sense_think_act/pages/s-07.txt",
+  "https://edu-a.fixture.test/robots/what-is-a-robot": "../../../golden/authoring/robots_sense_think_act/pages/s-01.txt",
+  "https://edu-b.fixture.test/learn/robots-for-beginners": "../../../golden/authoring/robots_sense_think_act/pages/s-02.txt",
+  "https://edu-c.fixture.test/how-robots-measure-distance": "../../../golden/authoring/robots_sense_think_act/pages/s-04.txt",
+  "https://partsco.fixture.test/datasheets/hobby-servo": "../../../golden/authoring/robots_sense_think_act/pages/s-05.txt",
+  "https://sensorco.fixture.test/docs/ultrasonic-module": "../../../golden/authoring/robots_sense_think_act/pages/s-03.txt",
+  "https://servoco.fixture.test/learn/servo-basics": "../../../golden/authoring/robots_sense_think_act/pages/s-06.txt"
+}

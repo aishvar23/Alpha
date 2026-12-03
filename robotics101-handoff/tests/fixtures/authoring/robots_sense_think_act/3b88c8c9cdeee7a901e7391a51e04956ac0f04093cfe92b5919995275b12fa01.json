@@ -1,0 +1,142 @@
+{
+  "key": "3b88c8c9cdeee7a901e7391a51e04956ac0f04093cfe92b5919995275b12fa01",
+  "model": "claude-opus-5.5",
+  "output": {
+    "lineClaims": [
+      {
+        "beat": 0,
+        "claimIds": [
+          "c-17"
+        ]
+      }
+    ],
+    "scene": {
+      "background": "auto",
+      "beats": [
+        {
+          "action": "point",
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "Okay, Bolt. Time for a rematch with the boxes!",
+          "type": "line"
+        },
+        {
+          "action": "drive",
+          "emotion": "proud",
+          "speaker": "bolt",
+          "text": "Sense, think, act. Let's roll!",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "Keep sensing the whole time. The boxes won't move, but you will!",
+          "type": "line"
+        },
+        {
+          "action": "drive",
+          "emotion": "thinking",
+          "speaker": "bolt",
+          "text": "Sensing... sensing... boxes getting closer... still more than half a meter...",
+          "type": "line"
+        },
+        {
+          "id": "motor",
+          "type": "sfx"
+        },
+        {
+          "do": "ping",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "id": "ping",
+          "type": "sfx"
+        },
+        {
+          "action": "stop",
+          "emotion": "thinking",
+          "speaker": "bolt",
+          "text": "Less than half a meter. Stop, and turn!",
+          "type": "line"
+        },
+        {
+          "action": "resume",
+          "emotion": "happy",
+          "speaker": "bolt",
+          "text": "Turning... and the path is clear! Rolling on!",
+          "type": "line"
+        },
+        {
+          "do": "turn",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "do": "resume",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "action": "cheer",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "You did it! No bonk!",
+          "type": "line"
+        },
+        {
+          "cue": "victory_sting",
+          "type": "music"
+        },
+        {
+          "action": "spin",
+          "emotion": "laugh",
+          "speaker": "bolt",
+          "text": "Victory spin!",
+          "type": "line"
+        },
+        {
+          "id": "bonk",
+          "type": "sfx"
+        },
+        {
+          "action": "facepalm",
+          "emotion": "laugh",
+          "speaker": "maya",
+          "text": "Remember, your sensor only sees what's in front of you!",
+          "type": "line"
+        },
+        {
+          "emotion": "dizzy",
+          "speaker": "bolt",
+          "text": "Noted.",
+          "type": "line"
+        }
+      ],
+      "durationTargetSeconds": 30,
+      "educationalObjective": "Applying sense-think-act: stop and turn before the obstacle, then keep going",
+      "engine": "cartoon",
+      "parameters": {
+        "obstacle": "boxes",
+        "thresholdMeters": 0.5
+      },
+      "sceneId": "scene-007",
+      "section": "rule_test",
+      "sequence": 7,
+      "template": "cartoon_obstacle_rematch",
+      "title": "The rematch",
+      "validation": {
+        "requiredChecks": [
+          "render_success",
+          "kinematics_consistency"
+        ]
+      }
+    }
+  },
+  "promptId": "script",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0
+  }
+}

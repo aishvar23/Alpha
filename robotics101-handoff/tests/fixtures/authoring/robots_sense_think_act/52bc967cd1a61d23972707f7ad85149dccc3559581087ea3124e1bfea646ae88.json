@@ -1,0 +1,200 @@
+{
+  "key": "52bc967cd1a61d23972707f7ad85149dccc3559581087ea3124e1bfea646ae88",
+  "model": "claude-sonnet-5.5",
+  "output": {
+    "findings": [
+      {
+        "beat": 13,
+        "message": "Not true as stated: an ultrasonic sensor measures only a few meters (c-15). Say the sensor reaches up to the scene's range parameter (3 meters), which also sets up the out-of-range gag at beat 17.",
+        "sceneId": "scene-004",
+        "severity": "blocker"
+      },
+      {
+        "beat": 5,
+        "message": "'Like a tiny dance, but with math' is fun; keep it.",
+        "sceneId": "scene-005",
+        "severity": "minor"
+      }
+    ],
+    "scores": {
+      "accuracy": {
+        "evidence": "Perfect! Your sensor can find things as far away as you like.",
+        "reason": "scene-004 overstates the sensor range and then contradicts itself when Nib flies out of range",
+        "score": 3
+      },
+      "age_fit": {
+        "evidence": "Phew. Don't scare me like that, buddy!",
+        "reason": "short lines, concrete examples, no scary moments",
+        "score": 5
+      },
+      "character_voice": {
+        "evidence": "Ping! Nib is 1.2 meters away!",
+        "reason": "Bolt is eager and wrong first; Maya teaches; Nib only beeps",
+        "score": 4
+      },
+      "clarity": {
+        "evidence": "The sound bounces off things and comes back.",
+        "reason": "one idea per scene, each explained once with a picture",
+        "score": 5
+      },
+      "engagement": {
+        "evidence": "Sense, think, act!",
+        "reason": "the boxes hook pays off in the rematch; the recap chant invites joining in",
+        "score": 5
+      },
+      "fun": {
+        "evidence": "So I'm basically a bat. A bat with wheels!",
+        "reason": "a gag lands every few seconds; Bolt's bat line and the sleepy battery are strong",
+        "score": 4
+      }
+    },
+    "teachingLines": [
+      {
+        "beat": 5,
+        "sceneId": "scene-002",
+        "trueAsStated": true
+      },
+      {
+        "beat": 8,
+        "sceneId": "scene-002",
+        "trueAsStated": true
+      },
+      {
+        "beat": 9,
+        "sceneId": "scene-002",
+        "trueAsStated": true
+      },
+      {
+        "beat": 1,
+        "sceneId": "scene-003",
+        "trueAsStated": true
+      },
+      {
+        "beat": 3,
+        "sceneId": "scene-003",
+        "trueAsStated": true
+      },
+      {
+        "beat": 4,
+        "sceneId": "scene-003",
+        "trueAsStated": true
+      },
+      {
+        "beat": 7,
+        "sceneId": "scene-003",
+        "trueAsStated": true
+      },
+      {
+        "beat": 11,
+        "sceneId": "scene-003",
+        "trueAsStated": true
+      },
+      {
+        "beat": 0,
+        "sceneId": "scene-004",
+        "trueAsStated": true
+      },
+      {
+        "beat": 4,
+        "sceneId": "scene-004",
+        "trueAsStated": true
+      },
+      {
+        "beat": 13,
+        "note": "c-15 says a few meters (2 cm to 4 m); 'as far away as you like' is false",
+        "sceneId": "scene-004",
+        "trueAsStated": false
+      },
+      {
+        "beat": 17,
+        "sceneId": "scene-004",
+        "trueAsStated": true
+      },
+      {
+        "beat": 2,
+        "sceneId": "scene-005",
+        "trueAsStated": true
+      },
+      {
+        "beat": 4,
+        "sceneId": "scene-005",
+        "trueAsStated": true
+      },
+      {
+        "beat": 10,
+        "sceneId": "scene-005",
+        "trueAsStated": true
+      },
+      {
+        "beat": 11,
+        "sceneId": "scene-005",
+        "trueAsStated": true
+      },
+      {
+        "beat": 12,
+        "sceneId": "scene-005",
+        "trueAsStated": true
+      },
+      {
+        "beat": 13,
+        "sceneId": "scene-005",
+        "trueAsStated": true
+      },
+      {
+        "beat": 14,
+        "sceneId": "scene-005",
+        "trueAsStated": true
+      },
+      {
+        "beat": 15,
+        "sceneId": "scene-005",
+        "trueAsStated": true
+      },
+      {
+        "beat": 0,
+        "sceneId": "scene-006",
+        "trueAsStated": true
+      },
+      {
+        "beat": 2,
+        "sceneId": "scene-006",
+        "trueAsStated": true
+      },
+      {
+        "beat": 5,
+        "sceneId": "scene-006",
+        "trueAsStated": true
+      },
+      {
+        "beat": 6,
+        "sceneId": "scene-006",
+        "trueAsStated": true
+      },
+      {
+        "beat": 9,
+        "sceneId": "scene-006",
+        "trueAsStated": true
+      },
+      {
+        "beat": 0,
+        "sceneId": "scene-007",
+        "trueAsStated": true
+      },
+      {
+        "beat": 6,
+        "sceneId": "scene-008",
+        "trueAsStated": true
+      },
+      {
+        "beat": 7,
+        "sceneId": "scene-008",
+        "trueAsStated": true
+      }
+    ]
+  },
+  "promptId": "critique",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0
+  }
+}

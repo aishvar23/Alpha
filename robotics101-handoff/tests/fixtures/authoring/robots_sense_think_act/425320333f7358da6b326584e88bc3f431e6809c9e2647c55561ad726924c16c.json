@@ -1,0 +1,124 @@
+{
+  "key": "425320333f7358da6b326584e88bc3f431e6809c9e2647c55561ad726924c16c",
+  "model": "claude-opus-5.5",
+  "output": {
+    "lineClaims": [
+      {
+        "beat": 6,
+        "claimIds": [
+          "c-19"
+        ]
+      },
+      {
+        "beat": 7,
+        "claimIds": [
+          "c-19"
+        ]
+      }
+    ],
+    "scene": {
+      "background": "auto",
+      "beats": [
+        {
+          "cue": "chant_beat",
+          "type": "music"
+        },
+        {
+          "action": "hop",
+          "emotion": "happy",
+          "speaker": "bolt",
+          "text": "Sense!",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "Think!",
+          "type": "line"
+        },
+        {
+          "action": "flex",
+          "emotion": "proud",
+          "speaker": "bolt",
+          "text": "Act!",
+          "type": "line"
+        },
+        {
+          "action": "cheer",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "Robots sense the world, think with a rule, and act with motors. Just like you did today, Bolt!",
+          "type": "line"
+        },
+        {
+          "emotion": "laugh",
+          "speaker": "bolt",
+          "text": "And I only bonked into one door. Well... two doors.",
+          "type": "line"
+        },
+        {
+          "emotion": "thinking",
+          "speaker": "maya",
+          "text": "Here's your question. Which part of a robot measures distance?",
+          "type": "line"
+        },
+        {
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "Think about it, and say your answer out loud!",
+          "type": "line"
+        },
+        {
+          "do": "beep_dance",
+          "type": "action",
+          "who": "nib"
+        },
+        {
+          "id": "nib_beep",
+          "type": "sfx",
+          "who": "nib"
+        },
+        {
+          "emotion": "laugh",
+          "speaker": "bolt",
+          "text": "Nib already knows. Show-off!",
+          "type": "line"
+        },
+        {
+          "action": "wave",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "See you next time on Robotics 101!",
+          "type": "line"
+        },
+        {
+          "cue": "outro",
+          "type": "music"
+        }
+      ],
+      "durationTargetSeconds": 30,
+      "educationalObjective": "Recap sense-think-act and ask a question",
+      "engine": "cartoon",
+      "parameters": {
+        "question": "Which part of a robot measures distance?"
+      },
+      "sceneId": "scene-008",
+      "section": "quiz",
+      "sequence": 8,
+      "template": "cartoon_recap_chant",
+      "title": "Recap and quiz",
+      "validation": {
+        "requiredChecks": [
+          "render_success",
+          "labels_visible"
+        ]
+      }
+    }
+  },
+  "promptId": "script",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0
+  }
+}

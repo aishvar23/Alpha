@@ -160,6 +160,7 @@ def teaching_lines(expanded: dict) -> list[tuple[str, int, dict]]:
 
 def fact_check_problems(source: dict, expanded: dict, facts: dict) -> list[str]:
     status = {c["claimId"]: c["status"] for c in facts["claims"]}
+    kind = {c["claimId"]: c.get("kind") for c in facts["claims"]}
     lc = to_expanded(source, expanded, facts.get("lineClaims") or [])
     mapped = {(x["sceneId"], x["beat"]): x["claimIds"] for x in lc}
     out = []
@@ -171,6 +172,9 @@ def fact_check_problems(source: dict, expanded: dict, facts: dict) -> list[str]:
         bad = [c for c in ids if status.get(c) in (None, "unverified")]
         if bad:
             out.append(f"{sid} beat {j}: uses unverified/unknown claim(s) {bad}")
+        single_num = [c for c in ids if status.get(c) == "single_source" and kind.get(c) == "number"]
+        if single_num:                          # §3.4: single_source only for non-numeric framing
+            out.append(f"{sid} beat {j}: numeric claim(s) {single_num} have only one independent source")
         if all(status.get(c) == "contradicted" for c in ids):
             out.append(f"{sid} beat {j}: only contradicted claims")
     for c in facts["claims"]:

@@ -1,0 +1,157 @@
+{
+  "key": "513815124618eb2455a51b5f56602d2bdb05729c1a49c25db2c4619b6f2d2dbc",
+  "model": "claude-sonnet-5.5",
+  "output": {
+    "answers": [
+      {
+        "claimHint": null,
+        "question": "What makes a machine a robot (sense, think, act)?"
+      },
+      {
+        "claimHint": null,
+        "question": "Is a toaster a robot? (common misconception)"
+      },
+      {
+        "claimHint": null,
+        "question": "What everyday robots can children recognise (vacuum, factory arm, rover)?"
+      },
+      {
+        "claimHint": null,
+        "question": "What are the main parts of a robot?"
+      },
+      {
+        "claimHint": null,
+        "question": "How does an ultrasonic distance sensor measure distance with an echo?"
+      },
+      {
+        "claimHint": null,
+        "question": "What range can a hobby ultrasonic sensor measure (min and max)?"
+      },
+      {
+        "claimHint": null,
+        "question": "How does a simple stop rule with a distance threshold work?"
+      },
+      {
+        "claimHint": null,
+        "question": "What is a servo motor and what angles can a hobby servo turn to?"
+      }
+    ],
+    "sources": [
+      {
+        "excerpts": [
+          "a robot is a machine that can sense the world around it, think about what it senses and then act",
+          "A toaster is not a robot because it does not decide anything on its own",
+          "Robot vacuums sense dirt and obstacles and clean floors",
+          "robot arms assemble products piece by piece",
+          "Space rovers explore distant places like Mars and can drive short distances on their own",
+          "Most robots have five main parts: a structure, sensors, actuators, a power source and a controller",
+          "The structure is the frame or body that holds all the other parts together",
+          "Sensors gather information about the world, a little like our eyes and ears",
+          "Actuators are the parts that move, such as motors that turn wheels or arms",
+          "The power source, often a battery, supplies the energy the robot needs",
+          "The controller is the robot's computer brain: it decides what the robot should do",
+          "they sense, then think by comparing what they sense with their rules, then act"
+        ],
+        "outboundLinks": [],
+        "publisher": "Fixture Edu A",
+        "references": [],
+        "title": "What is a robot?",
+        "url": "https://edu-a.fixture.test/robots/what-is-a-robot"
+      },
+      {
+        "excerpts": [
+          "a robot as a machine that can sense, think and act by itself",
+          "a toaster does not decide anything, it just follows a timer",
+          "robot vacuums that clean floors",
+          "factory robot arms that build cars",
+          "rovers that explore other planets",
+          "Every robot needs a body or frame called the structure, sensors to notice things, actuators that move, a power source such as a battery, and a controller that decides what to do",
+          "a body or frame called the structure",
+          "Sensors work a bit like eyes and ears for a robot",
+          "Actuators like motors make wheels and arms move",
+          "a power source such as a battery",
+          "a controller that decides what to do",
+          "Bats find their way in the dark using echoes of their own calls",
+          "if an obstacle is closer than a set distance, called a threshold, it stops and turns",
+          "This sense, think, act cycle repeats"
+        ],
+        "outboundLinks": [],
+        "publisher": "Fixture Edu B",
+        "references": [],
+        "title": "Robots for beginners",
+        "url": "https://edu-b.fixture.test/learn/robots-for-beginners"
+      },
+      {
+        "excerpts": [
+          "robots can see forever"
+        ],
+        "publisher": "Random blog",
+        "title": "Robots are easy!",
+        "url": "https://random-blog.example/robots-are-easy"
+      },
+      {
+        "excerpts": [
+          "a sound too high for people to hear",
+          "the sooner the echo comes back, the closer the object is",
+          "Measuring range: about 2 cm to 4 m",
+          "This sensor is often used to measure distance"
+        ],
+        "outboundLinks": [],
+        "publisher": "Fixture SensorCo",
+        "references": [],
+        "title": "Ultrasonic distance sensor module",
+        "url": "https://sensorco.fixture.test/docs/ultrasonic-module"
+      },
+      {
+        "excerpts": [
+          "an ultrasonic sensor, which sends out a sound too high for people to hear",
+          "the faster the echo comes back, the closer the thing is",
+          "Bats use echoes the same way",
+          "if the reading is less than the threshold, the robot stops",
+          "A distance sensor is the part of a robot that measures distance"
+        ],
+        "outboundLinks": [],
+        "publisher": "Fixture Edu C",
+        "references": [],
+        "title": "How do robots measure distance?",
+        "url": "https://edu-c.fixture.test/how-robots-measure-distance"
+      },
+      {
+        "excerpts": [
+          "Hobby ultrasonic modules sold with this kit measure distances from 2 cm to 4 m",
+          "Standard hobby servos can be positioned anywhere from 0 to 180 degrees"
+        ],
+        "outboundLinks": [],
+        "publisher": "Fixture PartsCo",
+        "references": [],
+        "title": "Hobby servo motor datasheet",
+        "url": "https://partsco.fixture.test/datasheets/hobby-servo"
+      },
+      {
+        "excerpts": [
+          "Most hobby servos move between 0 and 180 degrees"
+        ],
+        "outboundLinks": [],
+        "publisher": "Fixture ServoCo",
+        "references": [],
+        "title": "Servo basics for young makers",
+        "url": "https://servoco.fixture.test/learn/servo-basics"
+      },
+      {
+        "excerpts": [],
+        "outboundLinks": [
+          "https://edu-c.fixture.test/how-robots-measure-distance"
+        ],
+        "publisher": "Fixture Copycat",
+        "references": [],
+        "title": "How do robots measure distance? (reprint)",
+        "url": "https://copycat.fixture.test/reprint/robots-distance"
+      }
+    ]
+  },
+  "promptId": "research",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0
+  }
+}

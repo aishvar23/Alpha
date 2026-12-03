@@ -1,0 +1,214 @@
+{
+  "key": "a1ed190119d6dbe44c1379d1b794abbb30e6890c25e434a80dc7549e7ea8cd1d",
+  "model": "claude-opus-5.5",
+  "output": {
+    "lineClaims": [
+      {
+        "beat": 2,
+        "claimIds": [
+          "c-16"
+        ]
+      },
+      {
+        "beat": 4,
+        "claimIds": [
+          "c-17",
+          "c-16"
+        ]
+      },
+      {
+        "beat": 10,
+        "claimIds": [
+          "c-16"
+        ]
+      },
+      {
+        "beat": 11,
+        "claimIds": [
+          "c-16"
+        ]
+      },
+      {
+        "beat": 12,
+        "claimIds": [
+          "c-16"
+        ]
+      },
+      {
+        "beat": 13,
+        "claimIds": [
+          "c-16"
+        ]
+      },
+      {
+        "beat": 14,
+        "claimIds": [
+          "c-16"
+        ]
+      },
+      {
+        "beat": 15,
+        "claimIds": [
+          "c-16"
+        ]
+      }
+    ],
+    "scene": {
+      "background": "auto",
+      "beats": [
+        {
+          "action": "write_board",
+          "emotion": "thinking",
+          "speaker": "maya",
+          "text": "Now your robot brain needs a rule. Here's a good one.",
+          "type": "line"
+        },
+        {
+          "id": "chalk",
+          "type": "sfx"
+        },
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "If the distance is less than half a meter, stop and turn.",
+          "type": "line"
+        },
+        {
+          "emotion": "thinking",
+          "speaker": "bolt",
+          "text": "Less than half a meter, stop and turn. Got it!",
+          "type": "line"
+        },
+        {
+          "action": "point",
+          "emotion": "happy",
+          "speaker": "maya",
+          "text": "Here's how it works. First you sense: your sensor measures the distance. Then you think: you compare it with the rule. Then you act: you keep going, or you stop and turn.",
+          "type": "line"
+        },
+        {
+          "action": "wiggle",
+          "emotion": "laugh",
+          "speaker": "bolt",
+          "text": "Sense, think, act. Like a tiny dance, but with math!",
+          "type": "line"
+        },
+        {
+          "cue": "idea_sting",
+          "type": "music"
+        },
+        {
+          "emotion": "grin",
+          "speaker": "maya",
+          "text": "Let's practice. Sense!",
+          "type": "line"
+        },
+        {
+          "do": "drive",
+          "type": "action",
+          "who": "bolt"
+        },
+        {
+          "id": "ping",
+          "type": "sfx"
+        },
+        {
+          "emotion": "happy",
+          "speaker": "bolt",
+          "text": "1.5 meters. Keep going!",
+          "type": "line"
+        },
+        {
+          "emotion": "happy",
+          "speaker": "bolt",
+          "text": "1 meter. Still fine!",
+          "type": "line"
+        },
+        {
+          "emotion": "worried",
+          "speaker": "bolt",
+          "text": "0.6 meters. Getting close...",
+          "type": "line"
+        },
+        {
+          "emotion": "thinking",
+          "speaker": "maya",
+          "text": "Is 0.6 less than 0.5?",
+          "type": "line"
+        },
+        {
+          "emotion": "thinking",
+          "speaker": "bolt",
+          "text": "Nope! Bigger. So I keep going... slowly.",
+          "type": "line"
+        },
+        {
+          "action": "skid",
+          "emotion": "surprised",
+          "speaker": "bolt",
+          "text": "0.4 meters! That's less than half a meter. STOP!",
+          "type": "line"
+        },
+        {
+          "id": "skid",
+          "type": "sfx"
+        },
+        {
+          "emotion": "laugh",
+          "speaker": "maya",
+          "text": "Great stop! A little dramatic, but great.",
+          "type": "line"
+        },
+        {
+          "emotion": "proud",
+          "speaker": "bolt",
+          "text": "Sense, think, act. My antenna is glowing with brain power!",
+          "type": "line"
+        },
+        {
+          "id": "sparkle",
+          "type": "sfx"
+        }
+      ],
+      "concepts": [
+        {
+          "beforeBeat": 0,
+          "icon": "rule",
+          "id": "stop_rule",
+          "subtitle": "Too close? Stop and turn!",
+          "title": "The stop rule"
+        }
+      ],
+      "durationTargetSeconds": 50,
+      "educationalObjective": "Sense, think, act: a controller rule with a 0.5 m threshold",
+      "engine": "cartoon",
+      "parameters": {
+        "readings": [
+          1.5,
+          1.0,
+          0.6,
+          0.4
+        ],
+        "thresholdMeters": 0.5
+      },
+      "sceneId": "scene-005",
+      "section": "the_rule",
+      "sequence": 5,
+      "template": "cartoon_rule_board",
+      "title": "The stop-and-turn rule",
+      "validation": {
+        "requiredChecks": [
+          "render_success",
+          "labels_visible",
+          "sensor_geometry"
+        ]
+      }
+    }
+  },
+  "promptId": "script",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0
+  }
+}

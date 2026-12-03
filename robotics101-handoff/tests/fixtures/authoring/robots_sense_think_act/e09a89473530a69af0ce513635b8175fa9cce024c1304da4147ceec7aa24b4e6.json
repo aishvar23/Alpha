@@ -1,0 +1,160 @@
+{
+  "key": "e09a89473530a69af0ce513635b8175fa9cce024c1304da4147ceec7aa24b4e6",
+  "model": "claude-opus-5.5",
+  "output": {
+    "changed": [
+      "scene-004 beat 13: range now 'up to 3 meters' (c-15, parameter rangeMeters) instead of 'as far away as you like'"
+    ],
+    "scenes": [
+      {
+        "background": "auto",
+        "beats": [
+          {
+            "action": "point",
+            "emotion": "happy",
+            "speaker": "maya",
+            "text": "Let's test your distance sensor. It sends out a sound that's too high for people to hear.",
+            "type": "line"
+          },
+          {
+            "do": "ping",
+            "type": "action",
+            "who": "bolt"
+          },
+          {
+            "id": "ping",
+            "type": "sfx"
+          },
+          {
+            "id": "echo",
+            "type": "sfx"
+          },
+          {
+            "emotion": "grin",
+            "speaker": "maya",
+            "text": "The sound bounces off things and comes back. The faster the echo comes back, the closer the thing is. Bats do this too!",
+            "type": "line"
+          },
+          {
+            "emotion": "proud",
+            "speaker": "bolt",
+            "text": "So I'm basically a bat. A bat with wheels!",
+            "type": "line"
+          },
+          {
+            "action": "point",
+            "emotion": "happy",
+            "speaker": "maya",
+            "text": "Nib, fly over there, please!",
+            "type": "line"
+          },
+          {
+            "do": "fly_to:1.2",
+            "type": "action",
+            "who": "nib"
+          },
+          {
+            "id": "nib_whistle",
+            "type": "sfx",
+            "who": "nib"
+          },
+          {
+            "do": "ping",
+            "type": "action",
+            "who": "bolt"
+          },
+          {
+            "id": "ping",
+            "type": "sfx"
+          },
+          {
+            "id": "echo",
+            "type": "sfx"
+          },
+          {
+            "emotion": "surprised",
+            "speaker": "bolt",
+            "text": "Ping! Nib is 1.2 meters away!",
+            "type": "line"
+          },
+          {
+            "emotion": "happy",
+            "speaker": "maya",
+            "text": "Perfect! Your sensor can measure things up to 3 meters away.",
+            "type": "line"
+          },
+          {
+            "do": "fly_to:3.6",
+            "type": "action",
+            "who": "nib"
+          },
+          {
+            "id": "whoosh",
+            "type": "sfx"
+          },
+          {
+            "action": "ping",
+            "emotion": "worried",
+            "speaker": "bolt",
+            "text": "Nib? Nib! My sensor can't find you!",
+            "type": "line"
+          },
+          {
+            "emotion": "thinking",
+            "speaker": "maya",
+            "text": "He flew farther than 3 meters, so he's out of range.",
+            "type": "line"
+          },
+          {
+            "do": "return",
+            "type": "action",
+            "who": "nib"
+          },
+          {
+            "id": "nib_beep",
+            "type": "sfx",
+            "who": "nib"
+          },
+          {
+            "emotion": "happy",
+            "speaker": "bolt",
+            "text": "Phew. Don't scare me like that, buddy!",
+            "type": "line"
+          }
+        ],
+        "concepts": [
+          {
+            "beforeBeat": 0,
+            "icon": "sensor",
+            "id": "distance_sensor",
+            "subtitle": "Ping! How far away is it?",
+            "title": "Distance sensors"
+          }
+        ],
+        "durationTargetSeconds": 45,
+        "educationalObjective": "A distance sensor sends a sound and times the echo; it has a range",
+        "engine": "cartoon",
+        "parameters": {
+          "obstacleDistanceMeters": 1.2,
+          "rangeMeters": 3.0
+        },
+        "sceneId": "scene-004",
+        "section": "sensors",
+        "sequence": 4,
+        "template": "cartoon_sensor_ping",
+        "title": "Sensors: ping!",
+        "validation": {
+          "requiredChecks": [
+            "render_success",
+            "labels_visible"
+          ]
+        }
+      }
+    ]
+  },
+  "promptId": "revise",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0
+  }
+}

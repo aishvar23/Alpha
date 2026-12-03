@@ -131,8 +131,38 @@ def _extra2(asub) -> None:
     _extra3(asub)
 
 
+def _cmd_run(args) -> int:
+    import yaml
+
+    from robotics101.authoring.pipeline import AuthoringError, run
+    req = json.loads(args.request.read_text(encoding="utf-8"))
+    allow = yaml.safe_load(args.allowlist.read_text(encoding="utf-8")) if args.allowlist else None
+    try:
+        res = run(req, out_root=args.out, fixture_dir=args.fixtures, mode=args.mode, allowlist=allow,
+                  revise_rounds=args.revise_rounds)
+    except AuthoringError as e:
+        print(f"authoring run FAILED at {e}", file=sys.stderr)
+        return 1
+    for g in res.report["gates"]:
+        flag = "ok  " if g["ok"] else ("FAIL" if g["blocking"] else "warn")
+        print(f"{flag} {g['id']}: {g['message']}")
+    print(f"run {res.run_id}: {res.calls} calls, ${res.usd:.4f}, {res.rounds} revise round(s)")
+    print(f"spec: {res.spec_path}")
+    print(f"review: {res.run_dir / 'review' / 'R1.json'} and R2.json written - awaiting the owner (never auto-approved)")
+    return 0
+
+
 def _extra3(asub) -> None:
-    """Later milestones register more sub-commands here."""
+    r = asub.add_parser("run", help="A7: full authoring run (plan → … → bind → gates → spec + R1/R2 packets); "
+                                    "fixture mode by default (offline, $0)")
+    r.add_argument("request", type=Path, help="request.json (PLAN-authoring §1.1)")
+    r.add_argument("--fixtures", type=Path, required=True, help="fixture dir (<key>.json + pages.json)")
+    r.add_argument("--out", type=Path, default=Path("out/authoring"))
+    r.add_argument("--allowlist", type=Path, default=None, help="source allowlist (default authoring/sources.yaml)")
+    r.add_argument("--mode", choices=["fixture", "record", "live"], default="fixture",
+                   help="record/live need ROBOTICS101_AUTHORING_LIVE=1 + a key (A8, owner-approved only)")
+    r.add_argument("--revise-rounds", type=int, default=2)
+    r.set_defaults(func=_cmd_run)
 
 
 __all__ = ["add_parser"]

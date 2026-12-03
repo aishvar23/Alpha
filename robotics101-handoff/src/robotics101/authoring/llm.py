@@ -9,6 +9,7 @@ only ``AnthropicProvider`` does, behind ``ROBOTICS101_AUTHORING_LIVE=1`` + a key
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import time
@@ -56,6 +57,7 @@ class Result:
 
 class LLMProvider:
     name = "base"
+    free = False                                # True: replayed / hand-written output, never priced ($0)
 
     def __init__(self, trace: Trace | None = None, budget: Budget | None = None):
         self.trace = trace or Trace()
@@ -84,14 +86,14 @@ class LLMProvider:
                 raise ProviderOutputError(f"{stage}/{prompt_id}: output violates its schema: {'; '.join(errs[:5])}")
         u = raw.get("usage") or {}
         res = Result(out, key, int(u.get("inputTokens", in_tok)), int(u.get("outputTokens", 0)),
-                     int(u.get("searches", 0)), 0.0, bool(u.get("cacheHit", self.name == "fixture")))
-        res.usd = 0.0 if self.name == "fixture" else price_call(model, res.input_tokens, res.output_tokens,
+                     int(u.get("searches", 0)), 0.0, bool(u.get("cacheHit", self.free)))
+        res.usd = 0.0 if self.free else price_call(model, res.input_tokens, res.output_tokens,
                                                                  res.searches)
         self.budget.charge(stage, res.usd)
         self.trace.add(stage=stage, provider=self.name, model=model, promptId=prompt_id, promptVersion=prompt_version,
                        fixtureKey=key, inputTokens=res.input_tokens, outputTokens=res.output_tokens,
                        searches=res.searches, usd=res.usd,
-                       latencyMs=0.0 if self.name == "fixture" else round((time.monotonic() - t0) * 1000, 1),
+                       latencyMs=0.0 if self.free else round((time.monotonic() - t0) * 1000, 1),
                        cacheHit=res.cache_hit)
         return res
 
@@ -106,6 +108,7 @@ def _schema_errors_for(schema: dict, doc: Any) -> list[str]:
 class FixtureProvider(LLMProvider):
     """Replays ``<dir>/<key>.json`` = ``{key, promptId, model, output, usage}``. No network, $0."""
     name = "fixture"
+    free = True
 
     def __init__(self, fixture_dir: Path, **kw):
         super().__init__(**kw)
@@ -119,6 +122,25 @@ class FixtureProvider(LLMProvider):
         return json.loads(p.read_text(encoding="utf-8"))
 
 
+class ScriptedProvider(LLMProvider):
+    """Serves hand-written outputs in call order, ignoring the key: ``outputs`` maps ``(prompt_id, n)`` (the n-th
+    call of that prompt, from 0) to an output. Used to (re)build hand-written fixtures and by the A7 malformed-output
+    tests to swap one stage's output while the rest of the run replays. No network, $0."""
+    name = "scripted"
+    free = True
+
+    def __init__(self, outputs: dict, **kw):
+        super().__init__(**kw)
+        self.outputs, self.calls = dict(outputs), {}
+
+    def _raw(self, key, prompt_id, model, messages, schema, max_output_tokens):
+        n = self.calls.get(prompt_id, 0)
+        self.calls[prompt_id] = n + 1
+        if (prompt_id, n) not in self.outputs:
+            raise MissingFixture(f"scripted provider: no output for {prompt_id} call #{n} ({model}) — key {key}")
+        return {"output": copy.deepcopy(self.outputs[(prompt_id, n)]), "usage": {"inputTokens": 0, "outputTokens": 0}}
+
+
 class RecordingProvider(LLMProvider):
     """Wraps a real provider and writes every response as a fixture (A8 `record` mode)."""
     name = "recording"
@@ -127,6 +149,7 @@ class RecordingProvider(LLMProvider):
         super().__init__(trace=inner.trace, budget=inner.budget)
         self.inner, self.dir = inner, Path(fixture_dir)
         self.name = f"recording:{inner.name}"
+        self.free = inner.free
 
     def _raw(self, key, prompt_id, model, messages, schema, max_output_tokens):
         raw = self.inner._raw(key, prompt_id, model, messages, schema, max_output_tokens)
@@ -182,4 +205,4 @@ def write_fixture(fixture_dir: Path, prompt_id: str, prompt_version: str, model:
 
 
 __all__ = ["AnthropicProvider", "FixtureProvider", "LIVE_ENV", "LLMProvider", "LiveDisabled", "MissingFixture",
-           "ProviderOutputError", "RecordingProvider", "Result", "fixture_key", "make_provider", "write_fixture"]
+           "ProviderOutputError", "RecordingProvider", "Result", "ScriptedProvider", "fixture_key", "make_provider", "write_fixture"]
