@@ -186,3 +186,18 @@ with `{...}` can no longer break it). Attempt 1 `r-9a3343029e76` (research $2.10
 research reused free; extract v5 + outline) cost $2.8846 in the ledger; the ledger now totals $6.4583 over 21 billed calls.
 Result: 30 claims, 4 verified; only the time-of-flight mechanism (Pololu + Adafruit) is a verified *sensor* claim, so the
 outline teaches that and flags range, triangulation, colour/shine and sunlight as coverage gaps.
+
+
+### A8c — claim matching, source families, named manufacturer docs (extraction + verification only, $1 step cap)
+
+Owner chose "re-check the saved pages and add ST/TI notes". **Matching:** verification was never the bug — a claim's status
+is computed from its own `support` list, and any claim with an independent pair verifies. The split came from extraction:
+one claim per source, written in different words (paraphrase overlap ≤ 0.17 token-Jaccard, so no lexical matcher can join
+them). Fix = a `consolidate` stage (prompt `consolidate.md`): one cheap model call reads all claims + all page text and returns
+extra supports, merges and new claims; code accepts only excerpts found **verbatim** in the named page, never sets a status,
+and logs everything in `consolidation.json`. **Families:** pages of `retailer: true` domains (Pololu, Adafruit, SparkFun shop
+pages; not `learn.*`) that share a chip/part number are ONE source family (`independence.retailer_family`); a maker document
+(ST, TI) stays independent of a retailer. **Named docs:** `robotics101 authoring fetch-extra <urls> --fixtures <dir>` is a free,
+https-only, allowlisted plain GET (PDF via `pdftotext`) into a git-ignored `extra_pages.json`; they become extra sources after
+the recorded extraction set. Recorded fixtures (and fixture replays) skip the worst-case pre-check. Outline prompt v4: teach
+one sensing method; every Explain/Fix on a new concept needs a verified claim (checked in code, one rewrite then abort).
