@@ -198,6 +198,9 @@ class FixtureProvider(LLMProvider):
         super().__init__(**kw)
         self.dir = Path(fixture_dir)
 
+    def reuses(self, key: str) -> bool:                 # replaying a recording is free: no worst-case pre-check
+        return (self.dir / f"{key}.json").is_file()
+
     def _raw(self, key, prompt_id, model, messages, schema, max_output_tokens, tools=None, effort=None):
         p = self.dir / f"{key}.json"
         if not p.is_file():
