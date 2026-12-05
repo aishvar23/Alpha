@@ -1,12 +1,25 @@
 {
   "topicId": "distance_with_light",
-  "topic": "Seeing distance with light",
+  "topic": "How an infrared sensor sees distance",
   "episodeNumber": 2,
   "ageBand": "6-9",
   "audience": "beginner",
   "durationTargetSeconds": 300,
+  "learningObjectives": [
+    "Explain that an IR distance sensor sends out invisible light and a receiver catches what bounces back",
+    "Say how the sensor turns the returning light into a distance (angle of the reflected spot, or time of flight)",
+    "Predict that dark, shiny, clear surfaces and bright sunlight can fool an IR sensor",
+    "Apply the Rule (stop if closer than half a meter) to an IR sensor reading"
+  ],
+  "mustInclude": [
+    "IR LED emits, light bounces, receiver detects",
+    "distance by triangulation or time-of-flight",
+    "colour, shine and sunlight change readings",
+    "typical range of hobby IR sensors"
+  ],
+  "avoid": ["lightning and thunder as the episode's spine"],
   "madeForKids": true,
   "cast": ["bolt", "maya", "nib"],
-  "budgetUsd": 8.0,
+  "budgetUsd": 3.0,
   "mode": "record"
 }
