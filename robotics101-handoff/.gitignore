@@ -25,3 +25,6 @@ tools/rhubarb/
 
 # A8: raw third-party page text fetched by a live research run (record mode) — never committed (public repo)
 tests/fixtures/authoring/**/*.pages.json
+# A8: the recorded ep-002 live-run fixtures hold short verbatim excerpts of third-party pages — local only (public repo)
+tests/fixtures/authoring/distance_with_light/*
+!tests/fixtures/authoring/distance_with_light/request.json

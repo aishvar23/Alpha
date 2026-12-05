@@ -138,3 +138,37 @@ See PROGRESS (A5/A6 rows), `docs/COVERAGE-authoring.md`, contracts/kit/, `cartoo
   readout at the end of each line; the hand-written bind now starts the beam at beat 2 and cues the meter on the
   first distinctive word of each reading (keep/still/getting/half). Remaining render-QA findings on kit shots are
   listed in PROGRESS (QA keyword source for kit shots, idle animation of beam/meter between cues).
+
+
+## A8 — first live run (ep-002 `distance_with_light`, stopped at R1)
+
+Owner-approved paid scope: Anthropic only, **hard cap $15 total** (`ROBOTICS101_AUTHORING_MAX_USD_MONTH=15`, per-episode
+budget $8), no TTS / ElevenLabs, nothing past R1. Models and prices were verified on 2026-12-05 against
+https://docs.anthropic.com/en/docs/about-claude/pricing (IDs: `claude-opus-5-5` $4/$20, `claude-sonnet-5-5` $2/$10,
+`claude-haiku-5-5` $0.10/$0.50 per MTok; web search $10/1,000) and recorded in `authoring/prices.yaml` (`verified: true`).
+
+- **Guard.** `Budget.check` prices every call at its worst case *before* it is sent (including the tool-context growth
+  of a research call, `pipeline.research_worst_case`); after the call it is charged, traced and appended to the
+  append-only `authoring/ledger.jsonl` **before its output is validated**, then `Budget.breach()` aborts the run if the
+  run, a stage or the month cap is exceeded. The month cap sums the ledger (a re-run of the same run id cannot reset it).
+  Offline proof: `tests/test_authoring_a8.py` (fake client; pre-call abort, post-call overshoot, month ledger, billed
+  malformed reply, failed multi-step call). This fired for real: run 4's research cost $2.10 > the $2.00 stage cap and
+  the run aborted (stage cap is now $3.00; totals unchanged).
+- **Provider.** No `temperature`/`top_p`/`top_k` (rejected by the 5.5 models), `output_config.effort` per stage
+  (`authoring/config.yaml` `live:`), SDK retries off, `pause_turn` continued, pages from `web_fetch_tool_result` blocks
+  kept. `LIVE=1` is only ever set in the environment of the one command; no key or header is written anywhere
+  (`test_no_key_material_in_fixtures_goldens_or_ledger`).
+- **Live research.** `web_search_20250305` + `web_fetch_20250910`, allowlisted counting domains only (no Wikipedia; BBC
+  excluded — Anthropic's crawler cannot reach it), 8 searches / 8 fetches. The fetch tool only opens URLs that appeared
+  in an earlier result (prompt v4 says so). Sources that were not fetched, are not https or are off-list are dropped
+  with a reason in `run.json` `droppedReasons`.
+- **R1 only.** `robotics101 authoring run … --mode record --stop-after R1` ends after the outline + R1 packet; nothing
+  is approved. Record mode reuses an already-recorded identical call (a free resume).
+- **Third-party text stays local.** Page bodies go to `*.pages.json` sidecars and the ep-002 fixtures hold short
+  verbatim excerpts, so `tests/fixtures/authoring/distance_with_light/*` (except `request.json`) is git-ignored (the repo
+  is public). The test that replays them skips when they are absent.
+- **Result.** Ledger: 19 rows, 14 billed calls, $3.5736 in total (four attempts: crawler-blocked domain,
+  thin research, off-topic research, then the accepted run). Accepted run `r-795826c661d2`: 6 sources, 16 claims (2
+  verified, 14 single-source), 8-scene outline. Gap for the owner at R1: the infrared-sensor mechanism, reflection and
+  tricky-surface claims are single-source (the one second source, a CMU page, is http-only), so the outline teaches
+  light-vs-sound and infrared-as-warmth and leaves those concepts without a verified claim.

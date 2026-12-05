@@ -290,3 +290,17 @@ def test_plain_http_source_is_dropped_with_a_reason(tmp_path):
               allowlist=allow, stop_after="R1", ledger=tmp_path / "l.jsonl")
     why = json.loads((res.run_dir / "run.json").read_text())["droppedReasons"]
     assert "https" in why[http]
+
+
+EP2 = ROOT / "tests" / "fixtures" / "authoring" / "distance_with_light"
+
+
+@pytest.mark.skipif(len([p for p in EP2.glob("*.json") if len(p.stem) == 64]) < 4 or not list(EP2.glob("*.pages.json")),
+                    reason="ep-002 recorded fixtures are local-only (third-party excerpts); record them with the A8 run")
+def test_ep002_live_recording_replays_offline_to_r1(tmp_path):
+    req = json.loads((EP2 / "request.json").read_text())
+    a = run(req, out_root=tmp_path / "a", fixture_dir=EP2, mode="fixture", stop_after="R1")
+    b = run(req, out_root=tmp_path / "b", fixture_dir=EP2, mode="fixture", stop_after="R1")
+    assert a.usd == 0 and a.calls == 4 and a.spec_path is None
+    assert (a.run_dir / "outline.json").read_bytes() == (b.run_dir / "outline.json").read_bytes()
+    assert (a.run_dir / "review" / "R1.json").is_file() and not (a.run_dir / "review" / "R2.json").exists()
