@@ -260,3 +260,17 @@ def test_no_key_material_in_fixtures_goldens_or_ledger():
 
 def test_page_sidecars_are_gitignored():
     assert "tests/fixtures/authoring/**/*.pages.json" in (ROOT / ".gitignore").read_text()
+
+
+def test_record_mode_reuses_an_existing_fixture_without_a_paid_call(tmp_path):
+    fx = tmp_path / "fx"
+    c1 = FakeClient([reply('{"ok": true}', inp=1000, out=200)])
+    first = L.RecordingProvider(provider(c1, tmp_path), fx, reuse=True)
+    a = first.complete("plan", "plan", "1", "claude-opus-5-5", MSG, None, 2000)
+    c2 = FakeClient([])                                        # a second client must never be called
+    second = L.RecordingProvider(L.AnthropicProvider(client=c2, ledger=tmp_path / "ledger.jsonl",
+                                                     trace=Trace(tmp_path / "t2.jsonl"), budget=Budget.from_config(8.0)),
+                                 fx, reuse=True)
+    b = second.complete("plan", "plan", "1", "claude-opus-5-5", MSG, None, 2000)
+    assert c2.requests == [] and b.output == a.output and b.usd == 0 and b.cache_hit
+    assert len((tmp_path / "ledger.jsonl").read_text().splitlines()) == 2        # a $0 row, the original spend kept

@@ -230,12 +230,16 @@ class ScriptedProvider(LLMProvider):
 
 
 class RecordingProvider(LLMProvider):
-    """Wraps a real provider and writes every response as a fixture (A8 `record` mode)."""
+    """Wraps a real provider and writes every response as a fixture (A8 `record` mode).
+
+    ``reuse=True`` (what ``make_provider("record")`` sets) serves a call whose fixture key is already on disk from that
+    fixture — byte-identical request, so no new paid call — and records it as a $0 cache hit. That lets a run resume
+    after an abort without paying twice for stages that already completed (the ledger keeps the original spend)."""
     name = "recording"
 
-    def __init__(self, inner: LLMProvider, fixture_dir: Path, **kw):
+    def __init__(self, inner: LLMProvider, fixture_dir: Path, reuse: bool = False, **kw):
         super().__init__(trace=inner.trace, budget=inner.budget)
-        self.inner, self.dir = inner, Path(fixture_dir)
+        self.inner, self.dir, self.reuse = inner, Path(fixture_dir), reuse
         self.name = f"recording:{inner.name}"
         self.free = inner.free
         self.repairs = inner.repairs
@@ -243,6 +247,10 @@ class RecordingProvider(LLMProvider):
         self.run_id = inner.run_id
 
     def _raw(self, key, prompt_id, model, messages, schema, max_output_tokens, tools=None, effort=None):
+        if self.reuse and (self.dir / f"{key}.json").is_file():
+            raw = FixtureProvider(self.dir)._raw(key, prompt_id, model, messages, schema, max_output_tokens)
+            raw["usage"] = {"inputTokens": 0, "outputTokens": 0, "searches": 0, "cacheHit": True}
+            return raw
         raw = self.inner._raw(key, prompt_id, model, messages, schema, max_output_tokens, tools, effort)
         self.dir.mkdir(parents=True, exist_ok=True)
         doc = {"key": key, "promptId": prompt_id, "model": model, "output": raw.get("output"),
@@ -347,7 +355,7 @@ def make_provider(mode: str, fixture_dir: Path, trace: Trace | None = None, budg
     if mode == "fixture":
         return FixtureProvider(fixture_dir, trace=trace, budget=budget)
     live = AnthropicProvider(trace=trace, budget=budget, ledger=ledger or default_ledger())
-    return RecordingProvider(live, fixture_dir) if mode == "record" else live
+    return RecordingProvider(live, fixture_dir, reuse=True) if mode == "record" else live
 
 
 def write_fixture(fixture_dir: Path, prompt_id: str, prompt_version: str, model: str, messages: list[dict],

@@ -20,7 +20,7 @@ budget:
   monthlyUsd: 40.00            # ROBOTICS101_AUTHORING_MAX_USD_MONTH overrides
   stageCapsUsd:                # §8.2 estimate x ~2.5, per stage
     plan: 0.50
-    research: 2.00
+    research: 3.00               # A8: live research re-bills the growing tool context each step (measured $2.10 for 8+8)
     extract: 1.00
     outline: 0.75
     script: 1.50
@@ -52,7 +52,7 @@ live:                          # A8: settings that only matter for paid calls (r
     maxFetches: 8
     maxContentTokens: 6000     # per fetched page (web_fetch max_content_tokens)
     excludeDomains: [bbc.co.uk, bbc.com]   # Anthropic's crawler may not access these (API 400 at the 2026-12-05 run)
-    searchResultTokens: 5000   # worst-case tokens one search/fetch adds to the context (budget estimate only)
+    searchResultTokens: 7500   # worst-case tokens one search/fetch adds to the context (budget estimate only)
 ageBandDefault: "6-9"
 readingLevel:                  # §4.4
   "6-9": {maxGrade: 3.5, avgWords: 11, maxWords: 18}
