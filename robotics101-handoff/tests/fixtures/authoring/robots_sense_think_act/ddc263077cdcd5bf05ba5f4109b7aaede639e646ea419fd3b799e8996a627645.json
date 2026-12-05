@@ -1,46 +1,40 @@
 {
-  "key": "1cd0d3fbeb01f62ae022546ee7ce0248a319f08af23f223d3672338b973e7817",
-  "model": "claude-opus-5-5",
+  "key": "ddc263077cdcd5bf05ba5f4109b7aaede639e646ea419fd3b799e8996a627645",
+  "model": "claude-sonnet-5-5",
   "output": {
     "findings": [
       {
-        "beat": 13,
-        "message": "Not true as stated: an ultrasonic sensor measures only a few meters (c-15). Say the sensor reaches up to the scene's range parameter (3 meters), which also sets up the out-of-range gag at beat 17.",
-        "sceneId": "scene-004",
-        "severity": "blocker"
-      },
-      {
-        "beat": 5,
-        "message": "'Like a tiny dance, but with math' is fun; keep it.",
-        "sceneId": "scene-005",
+        "beat": 0,
+        "message": "'Every robot has five main parts' is a simplification (c-06 says most robots); acceptable for ages 6-9 because the parts list follows.",
+        "sceneId": "scene-003",
         "severity": "minor"
       }
     ],
     "scores": {
       "accuracy": {
-        "evidence": "Perfect! Your sensor can find things as far away as you like.",
-        "reason": "scene-004 overstates the sensor range and then contradicts itself when Nib flies out of range",
-        "score": 2
+        "evidence": "Your sensor can measure things up to 3 meters away.",
+        "reason": "every teaching line matches a verified claim; ranges and the threshold come from parameters",
+        "score": 5
       },
       "age_fit": {
         "evidence": "Phew. Don't scare me like that, buddy!",
         "reason": "short lines, concrete examples, no scary moments",
-        "score": 4
+        "score": 5
       },
       "character_voice": {
         "evidence": "Ping! Nib is 1.2 meters away!",
         "reason": "Bolt is eager and wrong first; Maya teaches; Nib only beeps",
-        "score": 5
+        "score": 4
       },
       "clarity": {
         "evidence": "The sound bounces off things and comes back.",
         "reason": "one idea per scene, each explained once with a picture",
-        "score": 4
+        "score": 5
       },
       "engagement": {
         "evidence": "Sense, think, act!",
         "reason": "the boxes hook pays off in the rematch; the recap chant invites joining in",
-        "score": 4
+        "score": 5
       },
       "fun": {
         "evidence": "So I'm basically a bat. A bat with wheels!",
@@ -101,9 +95,8 @@
       },
       {
         "beat": 13,
-        "note": "c-15 says a few meters (2 cm to 4 m); 'as far away as you like' is false",
         "sceneId": "scene-004",
-        "trueAsStated": false
+        "trueAsStated": true
       },
       {
         "beat": 17,

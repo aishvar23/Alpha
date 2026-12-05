@@ -1,20 +1,26 @@
 {
-  "key": "6013e0cc673f58b01a5c419fecc3ed71e9730d6c83a64b849f96c58b43282f18",
+  "key": "a4327a951de95cf4adf9319fe13b6015be8797082a06e8a71aa8ac6b8e966af9",
   "model": "claude-sonnet-5-5",
   "output": {
     "findings": [
       {
-        "beat": 0,
-        "message": "'Every robot has five main parts' is a simplification (c-06 says most robots); acceptable for ages 6-9 because the parts list follows.",
-        "sceneId": "scene-003",
+        "beat": 13,
+        "message": "Not true as stated: an ultrasonic sensor measures only a few meters (c-15). Say the sensor reaches up to the scene's range parameter (3 meters), which also sets up the out-of-range gag at beat 17.",
+        "sceneId": "scene-004",
+        "severity": "blocker"
+      },
+      {
+        "beat": 5,
+        "message": "'Like a tiny dance, but with math' is fun; keep it.",
+        "sceneId": "scene-005",
         "severity": "minor"
       }
     ],
     "scores": {
       "accuracy": {
-        "evidence": "Your sensor can measure things up to 3 meters away.",
-        "reason": "every teaching line matches a verified claim; ranges and the threshold come from parameters",
-        "score": 5
+        "evidence": "Perfect! Your sensor can find things as far away as you like.",
+        "reason": "scene-004 overstates the sensor range and then contradicts itself when Nib flies out of range",
+        "score": 3
       },
       "age_fit": {
         "evidence": "Phew. Don't scare me like that, buddy!",
@@ -95,8 +101,9 @@
       },
       {
         "beat": 13,
+        "note": "c-15 says a few meters (2 cm to 4 m); 'as far away as you like' is false",
         "sceneId": "scene-004",
-        "trueAsStated": true
+        "trueAsStated": false
       },
       {
         "beat": 17,

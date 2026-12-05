@@ -106,6 +106,9 @@ class LLMProvider:
              max_output_tokens: int, tools: list[dict] | None = None, effort: str | None = None) -> dict:
         raise NotImplementedError
 
+    def reuses(self, key: str) -> bool:
+        return False
+
     def _record(self, stage, prompt_id, prompt_version, model, key, in_tok, out_tok, searches, cache_hit, t0, error=None):
         """Charge the budget, append the trace record and (live) the ledger — BEFORE any output validation, so a
         billed reply that turns out malformed still counts against the cap."""
@@ -137,7 +140,8 @@ class LLMProvider:
         fetched pages enter the context, once per tool iteration)."""
         key = fixture_key(prompt_id, prompt_version, model, messages, schema, tools)
         in_tok = sum(estimate_tokens(m["content"]) for m in messages)
-        self.budget.check(stage, price_call(model, in_tok + extra_input_tokens, max_output_tokens, searches))
+        if not self.reuses(key):                  # a call served from a recorded fixture costs nothing: no worst case
+            self.budget.check(stage, price_call(model, in_tok + extra_input_tokens, max_output_tokens, searches))
         t0 = time.monotonic()
         try:
             raw = self._raw(key, prompt_id, model, messages, schema, max_output_tokens, tools, effort)
@@ -245,6 +249,9 @@ class RecordingProvider(LLMProvider):
         self.repairs = inner.repairs
         self.ledger = inner.ledger
         self.run_id = inner.run_id
+
+    def reuses(self, key: str) -> bool:
+        return self.reuse and (self.dir / f"{key}.json").is_file()
 
     def _raw(self, key, prompt_id, model, messages, schema, max_output_tokens, tools=None, effort=None):
         if self.reuse and (self.dir / f"{key}.json").is_file():

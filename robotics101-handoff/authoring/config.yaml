@@ -22,6 +22,7 @@ budget:
     plan: 0.50
     research: 3.00               # A8: live research re-bills the growing tool context each step (measured $2.10 for 8+8)
     extract: 1.00
+    consolidate: 0.60
     outline: 0.75
     script: 1.50
     bind: 0.75
@@ -33,6 +34,7 @@ live:                          # A8: settings that only matter for paid calls (r
     plan: medium
     research: medium
     extract: medium
+    consolidate: medium
     outline: medium
     script: medium
     bind: low
@@ -42,6 +44,7 @@ live:                          # A8: settings that only matter for paid calls (r
     plan: 8000                 # at full size BEFORE every call (worst case), and the real spend is checked again after
     research: 12000
     extract: 12000
+    consolidate: 12000
     outline: 12000
     script: 8000
     bind: 8000

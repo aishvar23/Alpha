@@ -86,6 +86,30 @@ def excerpt_present(excerpt: str, text: str) -> bool:
     return " ".join(_norm_words(excerpt)) in " ".join(_norm_words(text))
 
 
+_PART = re.compile(r"\b(?=[A-Z0-9-]*[A-Z])(?=[A-Z0-9-]*\d)[A-Z][A-Z0-9-]{4,}\b")
+
+
+def part_numbers(text: str, min_count: int = 2) -> set[str]:
+    """Chip / part numbers (VL53L0X, GP2Y0A21YK0F, HC-SR04) a page mentions at least ``min_count`` times."""
+    counts: dict[str, int] = {}
+    for m in _PART.findall(text):
+        counts[m] = counts.get(m, 0) + 1
+    return {k for k, n in counts.items() if n >= min_count}
+
+
+def is_retailer_page(url: str, info: dict | None) -> bool:
+    """A product/shop page of a retailer domain (learn.* guides and docs of the same domain are not shop pages)."""
+    host = (urlsplit(url).hostname or "").lower()
+    return bool(info and info.get("retailer")) and not host.startswith("learn.")
+
+
+def retailer_family(a: dict, b: dict, text_a: str, text_b: str, ia: dict | None, ib: dict | None) -> list[str]:
+    """Two retailer pages that sell the same chip are one source family (they repeat the maker's spec)."""
+    if is_retailer_page(a["url"], ia) and is_retailer_page(b["url"], ib):
+        return sorted(part_numbers(text_a) & part_numbers(text_b))
+    return []
+
+
 def _refs(src: dict) -> set[str]:
     return {r.lower().rstrip("/") for r in (src.get("outboundLinks") or []) + (src.get("references") or [])}
 
@@ -104,6 +128,10 @@ def pair_independence(a: dict, b: dict, text_a: str, text_b: str, allow: dict | 
         reasons.append("same publisher group")
     if ev["jaccard"] >= JACCARD_MAX or ev["longestSharedRun"] >= SHARED_RUN_MAX:
         reasons.append("near-duplicate / syndicated")
+    fam = retailer_family(a, b, text_a, text_b, ia, ib)
+    if fam:
+        reasons.append(f"same source family: retailer pages for the same chip ({', '.join(fam[:3])})")
+    ev["sourceFamily"] = fam
     ra, rb = _refs(a), _refs(b)
     ua, ub = a["url"].lower().rstrip("/"), b["url"].lower().rstrip("/")
     if ub in ra or ua in rb or b.get("title", "").lower() in ra or a.get("title", "").lower() in rb:
@@ -157,4 +185,4 @@ def verify_claims(facts: dict, sources: dict, texts: dict[str, str], allow: dict
 
 
 __all__ = ["JACCARD_MAX", "SHARED_RUN_MAX", "SHINGLE_N", "allowlist", "domain_info", "excerpt_present", "jaccard",
-           "longest_shared_run", "pair_independence", "shingles", "verify_claims"]
+           "is_retailer_page", "longest_shared_run", "pair_independence", "part_numbers", "retailer_family", "shingles", "verify_claims"]

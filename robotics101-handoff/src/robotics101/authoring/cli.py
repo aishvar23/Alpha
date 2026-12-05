@@ -156,7 +156,25 @@ def _cmd_run(args) -> int:
     return 0
 
 
+def _cmd_fetch_extra(args) -> int:
+    from robotics101.authoring.fetch import FetchError, fetch_extra
+    try:
+        got = fetch_extra(args.urls, args.fixtures / "extra_pages.json")
+    except (FetchError, OSError) as e:
+        print(f"fetch-extra FAILED: {e}", file=sys.stderr)
+        return 1
+    for u in args.urls:
+        print(f"{u}: {got[u]['chars']} chars{' (truncated)' if got[u]['truncated'] else ''}")
+    print(f"wrote {args.fixtures / 'extra_pages.json'} (third-party text: local only, git-ignored)")
+    return 0
+
+
 def _extra3(asub) -> None:
+    f = asub.add_parser("fetch-extra", help="plain (free, no search) fetch of NAMED https documents on allowlisted "
+                                            "hosts into <fixtures>/extra_pages.json (A8c)")
+    f.add_argument("urls", nargs="+")
+    f.add_argument("--fixtures", type=Path, required=True)
+    f.set_defaults(func=_cmd_fetch_extra)
     r = asub.add_parser("run", help="A7: full authoring run (plan → … → bind → gates → spec + R1/R2 packets); "
                                     "fixture mode by default (offline, $0)")
     r.add_argument("request", type=Path, help="request.json (PLAN-authoring §1.1)")

@@ -14,7 +14,7 @@ from pathlib import Path
 from robotics101.authoring.schemas import sha256_bytes
 
 PROMPT_DIR = Path(__file__).resolve().parent / "prompts"
-PROMPT_IDS = ("plan", "research", "extract", "outline", "script", "bind", "critique", "revise")
+PROMPT_IDS = ("plan", "research", "extract", "consolidate", "outline", "script", "bind", "critique", "revise")
 
 
 def registry_excerpt(cast: list[str] | None = None) -> dict:

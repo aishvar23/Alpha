@@ -181,7 +181,7 @@ def test_research_tools_are_allowlisted_capped_and_worst_case_fits_the_stage_cap
 # ------------------------------------------------------------------ whole live path, fake client, stop at R1
 def _stage_reply(outputs, golden_pages):
     first = {"You plan one": "plan", "Answer the research": "research", "Turn the fetched": "extract",
-             "Write the beat outline": "outline"}
+             "Write the beat outline": "outline", "You are cross-checking": "consolidate"}
 
     def f(kw):
         text = kw["messages"][-1]["content"]
@@ -197,7 +197,8 @@ def _stage_reply(outputs, golden_pages):
         else:
             assert "tools" not in kw
         assert "Output contract (JSON Schema)" in text
-        return reply(json.dumps(outputs[(stage, 0)]), inp=4000, out=1500, searches=3 if stage == "research" else 0,
+        out = outputs[(stage, 0)] if stage != "consolidate" else {"supports": [], "merges": [], "newClaims": []}
+        return reply(json.dumps(out), inp=4000, out=1500, searches=3 if stage == "research" else 0,
                      extra=extra)
     return f
 
@@ -214,18 +215,18 @@ def test_live_run_stops_at_r1_with_a_fake_client(tmp_path):
     res = run(H.REQUEST, out_root=tmp_path / "out", fixture_dir=fx, mode="record", provider=prov, allowlist=allow,
               stop_after="R1", ledger=ledger)
     d = res.run_dir
-    assert res.spec_path is None and res.calls == 4 == len(c.requests)
+    assert res.spec_path is None and res.calls == 5 == len(c.requests)
     assert (d / "review" / "R1.json").is_file() and (d / "outline.json").is_file() and (d / "facts.json").is_file()
     for absent in ("episode.source.json", "authoring_report.json", "screenplay.md", "line_claims.json"):
         assert not (d / absent).exists(), absent
     assert not (d / "review" / "R2.json").exists()
-    assert len(ledger.read_text().splitlines()) == 4 and res.usd == pytest.approx(
+    assert len(ledger.read_text().splitlines()) == 5 and res.usd == pytest.approx(
         sum(json.loads(x)["usd"] for x in ledger.read_text().splitlines()))
     run_json = json.loads((d / "run.json").read_text())
     assert run_json["stoppedAfter"] == "R1" and run_json["review"]["R1"]["status"] == "awaiting owner"
     # recorded fixtures: model output only; page bodies sit in git-ignored sidecars
     keyed = [p for p in fx.glob("*.json") if len(p.stem) == 64]
-    assert len(keyed) == 4 and len(list(fx.glob("*.pages.json"))) == 1
+    assert len(keyed) == 5 and len(list(fx.glob("*.pages.json"))) == 1
     assert not any("pages" in json.loads(p.read_text()) for p in keyed)
     # and they replay offline, byte for byte, with no client
     again = run(H.REQUEST, out_root=tmp_path / "out2", fixture_dir=fx, mode="fixture",
@@ -292,20 +293,23 @@ def test_plain_http_source_is_dropped_then_unverified_claims_may_not_be_taught(t
         run(H.REQUEST, out_root=tmp_path / "o", fixture_dir=tmp_path / "fx", mode="live", provider=prov,
             allowlist=allow, stop_after="R1", ledger=tmp_path / "l.jsonl")
     outline_calls = [r for r in c.requests if r["messages"][-1]["content"].startswith("Write the beat outline")]
-    assert len(outline_calls) == 2 and "NOT verified" in outline_calls[1]["messages"][-1]["content"]
+    assert len(outline_calls) == 2 and "without a verified" in outline_calls[1]["messages"][-1]["content"]
 
 
 
 EP2 = ROOT / "tests" / "fixtures" / "authoring" / "distance_with_light"
 
 
-@pytest.mark.skipif(len([p for p in EP2.glob("*.json") if len(p.stem) == 64]) < 4 or not list(EP2.glob("*.pages.json")),
+@pytest.mark.skipif(len([p for p in EP2.glob("*.json") if len(p.stem) == 64]) < 5 or not list(EP2.glob("*.pages.json")),
                     reason="ep-002 recorded fixtures are local-only (third-party excerpts); record them with the A8 run")
 def test_ep002_live_recording_replays_offline_to_r1(tmp_path):
     req = json.loads((EP2 / "request.json").read_text())
-    a = run(req, out_root=tmp_path / "a", fixture_dir=EP2, mode="fixture", stop_after="R1")
+    try:
+        a = run(req, out_root=tmp_path / "a", fixture_dir=EP2, mode="fixture", stop_after="R1")
+    except L.MissingFixture as e:                  # local recordings predate the consolidate stage
+        pytest.skip(f"local ep-002 recording is incomplete: {str(e)[:80]}")
     b = run(req, out_root=tmp_path / "b", fixture_dir=EP2, mode="fixture", stop_after="R1")
-    assert a.usd == 0 and a.calls == 4 and a.spec_path is None
+    assert a.usd == 0 and a.calls == 5 and a.spec_path is None
     assert (a.run_dir / "outline.json").read_bytes() == (b.run_dir / "outline.json").read_bytes()
     assert (a.run_dir / "review" / "R1.json").is_file() and not (a.run_dir / "review" / "R2.json").exists()
 
@@ -340,3 +344,101 @@ def test_prompt_values_containing_braces_are_not_re_scanned():
     assert "{{level_1.title}}" in out and "{{concepts}}" in out        # literal page text survives untouched
     with pytest.raises(KeyError, match="unfilled"):
         PR.render("extract", sources=[])
+
+
+# ------------------------------------------------------------------ A8c: independence, consolidation, plain fetch
+def _src(sid, url, group, tier="C"):
+    return {"sourceId": sid, "url": url, "title": sid, "publisher": group, "publisherGroup": group, "tier": tier,
+            "retrievedAt": "t", "contentSha256": "0" * 64, "textFile": f"pages/{sid}.txt", "outboundLinks": [],
+            "references": []}
+
+
+def _verify(supports):
+    from robotics101.authoring import independence as I
+    srcs = {"sources": [_src("s-01", "https://www.pololu.com/product/2490", "Pololu"),
+                        _src("s-02", "https://www.adafruit.com/product/3317", "Adafruit"),
+                        _src("s-03", "https://www.st.com/resource/en/datasheet/vl53l0x.pdf", "STMicroelectronics"),
+                        _src("s-04", "https://www.ti.com/lit/wp/sloa190b/sloa190b.pdf", "Texas Instruments")]}
+    texts = {"s-01": "The VL53L0X VL53L0X board measures distance with pulses of light. It has a small chip.",
+             "s-02": "Adafruit sells the VL53L0X breakout. The VL53L0X time of flight sensor reaches two metres.",
+             "s-03": "Pulses of infrared are emitted and reflected back by the target to the detector array.",
+             "s-04": "A modulated light source lights the scene and the camera watches the reflected light."}
+    claim = {"claimId": "c-01", "text": "t", "kidText": "k", "kind": "mechanism", "concept": "x", "status": "unverified",
+             "support": [{"sourceId": sid, "excerpt": ex} for sid, ex in supports]}
+    facts, problems = I.verify_claims({"claims": [claim]}, srcs, texts, I.allowlist())
+    return facts["claims"][0]["status"], problems
+
+
+def test_two_retailer_pages_for_the_same_chip_are_one_source_family():
+    from robotics101.authoring import independence as I
+    a = _src("s-01", "https://www.pololu.com/product/2490", "Pololu")
+    b = _src("s-02", "https://www.adafruit.com/product/3317", "Adafruit")
+    t1 = "VL53L0X VL53L0X pulses of light"
+    t2 = "VL53L0X VL53L0X time of flight sensor"
+    ev = I.pair_independence(a, b, t1, t2, I.allowlist())
+    assert ev["independent"] is False and "same source family" in " ".join(ev["reasons"]) and "VL53L0X" in ev["reasons"][0]
+    # a retailer pair for DIFFERENT chips is not one family; a maker's own document is independent of a shop page
+    assert I.pair_independence(a, b, t1, "GP2Y0A21YK0F GP2Y0A21YK0F other words here", I.allowlist())["independent"]
+    st = _src("s-03", "https://www.st.com/resource/en/datasheet/vl53l0x.pdf", "STMicroelectronics")
+    assert I.pair_independence(a, st, t1, "VL53L0X VL53L0X pulses emitted reflected", I.allowlist())["independent"]
+    # learn.* guides of a retailer domain are tutorials, not shop pages
+    guide = _src("s-05", "https://learn.sparkfun.com/tutorials/x", "SparkFun")
+    assert not I.is_retailer_page(guide["url"], I.domain_info(guide["url"], I.allowlist()))
+
+
+def test_retailer_pair_alone_is_not_verified_but_with_a_maker_document_it_is():
+    two_shops = [("s-01", "VL53L0X board measures distance with pulses of light"),
+                 ("s-02", "VL53L0X time of flight sensor reaches two metres")]
+    assert _verify(two_shops)[0] == "single_source"                       # c-07 / c-13 style: shops only
+    maker = ("s-03", "Pulses of infrared are emitted and reflected back by the target")
+    assert _verify([two_shops[0], maker])[0] == "verified"                # shop + maker: two families
+    assert _verify([maker, ("s-04", "the camera watches the reflected light")])[0] == "verified"   # ST + TI
+
+
+def test_consolidation_adds_only_verbatim_supports_merges_and_rejects_the_rest():
+    from robotics101.authoring.pipeline import apply_consolidation, consolidate_schema
+    from robotics101.authoring.schemas import errors  # noqa: F401  (schema is plain JSON Schema)
+    texts = {"s-01": "Light goes out and bounces back.", "s-02": "The beam reflects off the object and returns.",
+             "s-03": "Distance comes from how long the pulse takes."}
+    cl = lambda i, ids: {"claimId": i, "text": i, "kidText": i, "kind": "mechanism", "concept": "x", "status": "unverified",
+                         "support": [{"sourceId": s, "excerpt": texts[s]} for s in ids]}
+    facts = {"claims": [cl("c-01", ["s-01"]), cl("c-02", ["s-02"]), cl("c-03", ["s-03"])]}
+    cons = {"supports": [{"claimId": "c-01", "sourceId": "s-02", "excerpt": "The beam reflects off the object"},
+                         {"claimId": "c-01", "sourceId": "s-03", "excerpt": "an invented sentence not on the page"},
+                         {"claimId": "c-09", "sourceId": "s-03", "excerpt": "how long the pulse takes"}],
+            "merges": [{"keep": "c-01", "drop": ["c-02"]}, {"keep": "c-77", "drop": ["c-03"]}],
+            "newClaims": [{"text": "n", "kidText": "n", "kind": "number", "concept": "x",
+                           "support": [{"sourceId": "s-03", "excerpt": "Distance comes from how long"}]},
+                          {"text": "bad", "kidText": "b", "kind": "number", "concept": "x",
+                           "support": [{"sourceId": "s-03", "excerpt": "not in the page at all"}]}]}
+    out, log = apply_consolidation(facts, cons, texts, {"x"})
+    ids = [c["claimId"] for c in out["claims"]]
+    assert ids == ["c-01", "c-03", "c-04"]                                 # c-02 merged into c-01, c-04 is new
+    assert {x["sourceId"] for x in out["claims"][0]["support"]} == {"s-01", "s-02"}
+    assert len(log["addedSupports"]) == 1 and len(log["rejectedSupports"]) == 2
+    assert len(log["merges"]) == 1 and len(log["rejectedMerges"]) == 1
+    assert len(log["newClaims"]) == 1 and len(log["rejectedNewClaims"]) == 1
+    assert out["claims"][2]["status"] == "unverified"                       # verify decides, never the model
+    assert consolidate_schema()["required"] == ["supports", "merges", "newClaims"]
+
+
+def test_a_reused_fixture_skips_the_worst_case_pre_check(tmp_path):
+    fx = tmp_path / "fx"
+    c1 = FakeClient([reply('{"ok": true}', inp=1000, out=200)])
+    L.RecordingProvider(provider(c1, tmp_path), fx, reuse=True).complete("plan", "plan", "1", "claude-opus-5-5", MSG, None, 2000)
+    tiny = Budget.from_config(0.0001)                                      # a worst case of 2000 output tokens cannot fit
+    prov = L.RecordingProvider(L.AnthropicProvider(client=FakeClient([]), ledger=tmp_path / "ledger.jsonl",
+                                                   trace=Trace(tmp_path / "t3.jsonl"), budget=tiny), fx, reuse=True)
+    assert prov.complete("plan", "plan", "1", "claude-opus-5-5", MSG, None, 2000).usd == 0
+    with pytest.raises(BudgetExceeded):                                     # a NEW call is still refused before any request
+        prov.complete("plan", "plan", "2", "claude-opus-5-5", MSG, None, 2000)
+
+
+def test_plain_fetch_is_https_allowlisted_and_text_only(tmp_path):
+    from robotics101.authoring import fetch as F
+    with pytest.raises(F.FetchError, match="https only"):
+        F.fetch_one("http://www.st.com/resource/en/datasheet/vl53l0x.pdf")
+    with pytest.raises(F.FetchError, match="blocked or not on the source allowlist"):
+        F.fetch_one("https://www.reddit.com/r/robotics")
+    text, title = F.html_to_text("<html><title>T</title><nav>menu</nav><script>x=1</script><p>Light bounces.</p></html>")
+    assert text == "Light bounces." and title == "T"

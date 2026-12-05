@@ -18,7 +18,7 @@ domains:
   khanacademy.org: {group: KhanAcademy, tier: B}
   pbslearningmedia.org: {group: PBS, tier: B}
   pbs.org: {group: PBS, tier: B}
-  sparkfun.com: {group: SparkFun, tier: C}
+  sparkfun.com: {group: SparkFun, tier: C, retailer: true}
   sharpsde.com: {group: Sharp, tier: C}
   education.lego.com: {group: LEGO, tier: C}
   microbit.org: {group: MicroBit, tier: C}
@@ -33,9 +33,9 @@ domains:
   vishay.com: {group: Vishay, tier: C}                    # IR emitter / proximity-sensor application notes
   global.sharp: {group: Sharp, tier: C}                   # Sharp Global (GP2Y distance sensors)
   sharp-world.com: {group: Sharp, tier: C}
-  adafruit.com: {group: Adafruit, tier: C}                # learn.adafruit.com guides + product pages
+  adafruit.com: {group: Adafruit, tier: C, retailer: true}                # learn.adafruit.com guides + product pages
   learn.sparkfun.com: {group: SparkFun, tier: C}
-  pololu.com: {group: Pololu, tier: C}                    # robot-kit maker; Sharp / VL53 sensor pages
+  pololu.com: {group: Pololu, tier: C, retailer: true}                    # robot-kit maker; Sharp / VL53 sensor pages
   learn.parallax.com: {group: Parallax, tier: C}
   mit.edu: {group: MIT, tier: B}
   stanford.edu: {group: Stanford, tier: B}
