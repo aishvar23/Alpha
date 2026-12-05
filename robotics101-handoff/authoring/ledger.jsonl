@@ -17,3 +17,8 @@
 {"inputTokens": 0, "model": "claude-sonnet-5-5", "outputTokens": 0, "promptId": "research", "runId": "r-795826c661d2", "searches": 0, "seq": 1, "stage": "research", "ts": "2026-12-05T16:59:24+00:00", "usd": 0.0}
 {"inputTokens": 33585, "model": "claude-sonnet-5-5", "outputTokens": 3330, "promptId": "extract", "runId": "r-795826c661d2", "searches": 0, "seq": 2, "stage": "extract", "ts": "2026-12-05T16:59:43+00:00", "usd": 0.10047}
 {"inputTokens": 7986, "model": "claude-opus-5-5", "outputTokens": 7326, "promptId": "outline", "runId": "r-795826c661d2", "searches": 0, "seq": 3, "stage": "outline", "ts": "2026-12-05T17:00:48+00:00", "usd": 0.178464}
+{"inputTokens": 3601, "model": "claude-haiku-5-5", "outputTokens": 4, "promptId": "probe", "runId": "probe-domains-2", "searches": 0, "seq": 0, "stage": "research", "ts": "2026-12-05T17:36:03+00:00", "usd": 0.000362}
+{"inputTokens": 1827, "model": "claude-opus-5-5", "outputTokens": 1647, "promptId": "plan", "runId": "r-9a3343029e76", "searches": 0, "seq": 0, "stage": "plan", "ts": "2026-12-05T17:36:26+00:00", "usd": 0.040248}
+{"inputTokens": 993903, "model": "claude-sonnet-5-5", "outputTokens": 5563, "promptId": "research", "runId": "r-9a3343029e76", "searches": 6, "seq": 1, "stage": "research", "ts": "2026-12-05T17:37:21+00:00", "usd": 2.103436}
+{"inputTokens": 47134, "model": "claude-sonnet-5-5", "outputTokens": 3395, "promptId": "extract", "runId": "r-9a3343029e76", "searches": 0, "seq": 2, "stage": "extract", "ts": "2026-12-05T17:37:41+00:00", "usd": 0.128218}
+{"inputTokens": 8850, "model": "claude-opus-5-5", "outputTokens": 8213, "promptId": "outline", "runId": "r-9a3343029e76", "searches": 0, "seq": 3, "stage": "outline", "ts": "2026-12-05T17:38:55+00:00", "usd": 0.19966}

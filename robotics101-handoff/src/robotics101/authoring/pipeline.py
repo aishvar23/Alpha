@@ -141,6 +141,19 @@ def research_worst_case(live: dict) -> tuple[int, int]:
     return r["searchResultTokens"] * n * (n + 1) // 2, r["maxSearches"]
 
 
+def uncited_pages(fetched: dict, cited: list[str], allow: dict, domain_info) -> list[tuple[str, dict, dict]]:
+    """Pages the live tool fetched (and paid for) that the model did not list: allowlisted https ones still become
+    sources — title from the page, publisher from the allowlist — so the extractor sees everything that was fetched."""
+    have = {u.split("#")[0].rstrip("/") for u in cited}
+    out = []
+    for url, page in fetched.items():
+        info = domain_info(url, allow)
+        if info is None or not url.startswith("https://") or url.split("#")[0].rstrip("/") in have:
+            continue
+        out.append((url, page, info))
+    return out
+
+
 def _find_page(pages: dict, url: str) -> dict | None:
     for cand in (url, url.split("#")[0], url.split("#")[0].rstrip("/"), url.split("#")[0].rstrip("/") + "/"):
         if cand in pages:
@@ -458,6 +471,20 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
                         "contentSha256": sha256_bytes(text.encode()), "textFile": rel,
                         "outboundLinks": list(s.get("outboundLinks") or []),
                         "references": list(s.get("references") or [])})
+    added = []
+    if use_tools:
+        for url, page, info in uncited_pages(fetched, [x["url"] for x in sources] + dropped, allow, I.domain_info):
+            sid = f"s-{len(sources) + 1:02d}"
+            rel = f"pages/{sid}.txt"
+            (run_dir / "pages").mkdir(exist_ok=True)
+            (run_dir / rel).write_text(page["text"], encoding="utf-8")
+            texts[sid] = page["text"]
+            sources.append({"sourceId": sid, "url": url, "title": page.get("title") or url, "publisher": info["group"],
+                            "publisherGroup": info["group"], "tier": info["tier"],
+                            "retrievedAt": page.get("retrievedAt") or "live",
+                            "contentSha256": sha256_bytes(page["text"].encode()), "textFile": rel,
+                            "outboundLinks": [], "references": []})
+            added.append(url)
     if not sources:
         raise AuthoringError("research", "no allowlisted source survived", [f"{u}: {w}" for u, w in dropped_why.items()])
     sources_doc = {"sources": sources}
@@ -510,7 +537,8 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
         _write_json(run_dir / "run.json", {
             "runId": rid, "episodeId": episode_id, "mode": mode, "provider": provider.name, "stoppedAfter": "R1",
             "calls": len(trace.records), "usd": trace.usd, "verifyProblems": verify_problems,
-            "droppedSources": dropped, "droppedReasons": dropped_why, "claims": claim_counts,
+            "droppedSources": dropped, "droppedReasons": dropped_why, "addedFromFetched": added,
+            "claims": claim_counts,
             "artifacts": {k: arts[k] for k in sorted(arts)},
             "review": {"R1": {"packet": "review/R1.json", "packetSha256": r1[1], "status": "awaiting owner"}}})
         return RunResult(run_dir, rid, episode_id, None, {}, 0, trace.usd, len(trace.records),

@@ -47,15 +47,18 @@ def version(pid: str, cast: list[str] | None = None) -> str:
 
 
 def render(pid: str, **values) -> str:
-    """Fill ``{{name}}`` placeholders (JSON-encoded values); unknown placeholders are an error."""
+    """Fill ``{{name}}`` placeholders (JSON-encoded values) in ONE pass over the template, so text inside a value (fetched
+    page text can contain ``{{...}}``) is never re-scanned or substituted; unknown placeholders are an error."""
+    import re
     _, body = _template(pid)
-    out = body
-    for k, v in values.items():
-        out = out.replace("{{" + k + "}}", v if isinstance(v, str) else json.dumps(v, sort_keys=True, ensure_ascii=False))
-    if "{{" in out:
-        missing = out[out.index("{{"):out.index("}}", out.index("{{")) + 2]
-        raise KeyError(f"prompt {pid}: unfilled placeholder {missing}")
-    return out
+    names = set(re.findall(r"\{\{([A-Za-z_][A-Za-z0-9_.]*)\}\}", body))
+    missing = sorted(names - set(values))
+    if missing:
+        raise KeyError(f"prompt {pid}: unfilled placeholder {{{{{missing[0]}}}}}")
+    return re.sub(r"\{\{([A-Za-z_][A-Za-z0-9_.]*)\}\}",
+                  lambda m: (lambda v: v if isinstance(v, str) else json.dumps(v, sort_keys=True, ensure_ascii=False))(
+                      values[m.group(1)]), body)
+
 
 
 __all__ = ["PROMPT_DIR", "PROMPT_IDS", "registry_excerpt", "render", "version"]

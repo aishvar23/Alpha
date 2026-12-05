@@ -322,3 +322,21 @@ def test_broadened_allowlist_is_https_domains_with_valid_tiers():
     assert allow["domains"]["global.sharp"]["group"] == allow["domains"]["sharpsde.com"]["group"]
     assert I.domain_info("https://learn.adafruit.com/x", allow)["group"] == "Adafruit"
     assert I.domain_info("https://www.reddit.com/x", allow) is None
+
+
+def test_fetched_but_uncited_pages_become_sources():
+    from robotics101.authoring import independence as I
+    from robotics101.authoring.pipeline import uncited_pages
+    allow = I.allowlist()
+    fetched = {"https://www.pololu.com/product/136": {"text": "a"}, "https://www.st.com/x": {"text": "b"},
+               "http://www.cs.cmu.edu/x": {"text": "c"}, "https://www.reddit.com/r": {"text": "d"}}
+    got = uncited_pages(fetched, ["https://www.pololu.com/product/136/"], allow, I.domain_info)
+    assert [u for u, _, _ in got] == ["https://www.st.com/x"] and got[0][2]["group"] == "STMicroelectronics"
+
+
+def test_prompt_values_containing_braces_are_not_re_scanned():
+    from robotics101.authoring import prompts as PR
+    out = PR.render("extract", sources=[{"text": "menu {{level_1.title}} and {{concepts}}"}], concepts=["c"], questions=[])
+    assert "{{level_1.title}}" in out and "{{concepts}}" in out        # literal page text survives untouched
+    with pytest.raises(KeyError, match="unfilled"):
+        PR.render("extract", sources=[])
