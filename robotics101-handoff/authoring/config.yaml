@@ -10,11 +10,11 @@ provisional:
   - ageBandDefault
   - roles
 roles:                         # §8.1 v1 single-vendor line-up (names/prices verified at A8)
-  writer: claude-opus-5.5
-  critic: claude-opus-5.5
-  critic_second: claude-sonnet-5.5
-  research: claude-sonnet-5.5
-  bulk: claude-haiku-5.5
+  writer: claude-opus-5-5
+  critic: claude-opus-5-5
+  critic_second: claude-sonnet-5-5
+  research: claude-sonnet-5-5
+  bulk: claude-haiku-5-5
 budget:
   perEpisodeUsd: 8.00          # §8.4 default request budgetUsd
   monthlyUsd: 40.00            # ROBOTICS101_AUTHORING_MAX_USD_MONTH overrides
@@ -28,6 +28,30 @@ budget:
     critique: 1.50
     revise: 3.00
   maxRetries: 2
+live:                          # A8: settings that only matter for paid calls (record/live); never in a fixture key
+  effort:                      # output_config.effort per stage (adaptive thinking is always on; it bills as output)
+    plan: medium
+    research: low
+    extract: medium
+    outline: medium
+    script: medium
+    bind: low
+    critique: medium
+    revise: medium
+  maxOutputTokens:             # thinking counts toward max_tokens, so these are generous; the budget guard prices them
+    plan: 8000                 # at full size BEFORE every call (worst case), and the real spend is checked again after
+    research: 12000
+    extract: 12000
+    outline: 12000
+    script: 8000
+    bind: 8000
+    critique: 6000
+    revise: 12000
+  research:
+    maxSearches: 6
+    maxFetches: 6
+    maxContentTokens: 6000     # per fetched page (web_fetch max_content_tokens)
+    searchResultTokens: 6000   # worst-case tokens one search/fetch adds to the context (budget estimate only)
 ageBandDefault: "6-9"
 readingLevel:                  # §4.4
   "6-9": {maxGrade: 3.5, avgWords: 11, maxWords: 18}

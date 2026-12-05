@@ -1,12 +1,21 @@
-# Authoring model prices (PLAN-authoring §8.1). USD per 1M tokens, input / output; search per 1,000.
-# UNVERIFIED: copied from the plan (as seen 2026-11-24). A8 must check them against the official pricing page
-# (platform.claude.com/docs/en/about-claude/pricing) BEFORE any paid call and bump `version`.
-version: 1
-verified: false
-asOf: "2026-11-24 (plan)"
+# Authoring model prices (PLAN-authoring §8.1). USD per 1M tokens (MTok), input / output; search per 1,000 searches.
+# VERIFIED 2026-12-05 against Anthropic's official pages:
+#   pricing:  https://docs.anthropic.com/en/docs/about-claude/pricing   (Model pricing table; web search section)
+#   model ids: https://docs.anthropic.com/en/docs/about-claude/models/overview   (Claude API ID row)
+# Notes from the pages: Claude API IDs are the HYPHENATED snapshots below (claude-opus-5-5, not claude-opus-5.5).
+# Opus 5.5 / Sonnet 5.5 / Haiku 5.5: thinking is adaptive and always on (billed as output tokens); temperature/top_p/top_k
+# are rejected. Haiku 5.5 prices are for prompts up to 100,000 tokens (over that: $0.50 in / $2.50 out; we never
+# send prompts that large). Cache-hit prices: Opus/Sonnet 5.5 are 0.05x input, Haiku 5.5 is 0.1x input. Web fetch has
+# no fee beyond tokens; web search is $10 per 1,000 searches plus the tokens of the results.
+version: 2
+verified: true
+verifiedOn: "2026-12-05"
+asOf: "2026-12-05"
+source: "https://docs.anthropic.com/en/docs/about-claude/pricing"
+modelsSource: "https://docs.anthropic.com/en/docs/about-claude/models/overview"
 models:
-  claude-opus-5.5: {input: 4.00, output: 20.00, cacheHit: 0.20}
-  claude-sonnet-5.5: {input: 2.00, output: 10.00, cacheHit: 0.10}
-  claude-haiku-5.5: {input: 0.10, output: 0.50, cacheHit: 0.01}
+  claude-opus-5-5: {input: 4.00, output: 20.00, cacheHit: 0.20}
+  claude-sonnet-5-5: {input: 2.00, output: 10.00, cacheHit: 0.10}
+  claude-haiku-5-5: {input: 0.10, output: 0.50, cacheHit: 0.01}
   fixture-model: {input: 0.0, output: 0.0, cacheHit: 0.0}
 searchPer1000: 10.00
