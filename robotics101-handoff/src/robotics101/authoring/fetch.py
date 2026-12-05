@@ -12,16 +12,14 @@ import re
 import shutil
 import subprocess
 import tempfile
-import urllib.request
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from robotics101.authoring import independence as I
+from robotics101.authoring.llm import ProviderCallError, plain_https_get
 
-UA = "robotics101-authoring/0.1 (education project; plain fetch of a named public document)"
-MAX_BYTES = 8_000_000
 MAX_CHARS = 40_000                       # ~10k tokens per document keeps the model passes cheap
 
 
@@ -71,18 +69,10 @@ def fetch_one(url: str, allow: dict | None = None, max_chars: int = MAX_CHARS) -
     if I.domain_info(url, allow) is None:
         raise FetchError(f"{url}: host is blocked or not on the source allowlist")
 
-    class _Guard(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self, req, fp, code, msg, headers, newurl):
-            if not newurl.startswith("https://") or I.domain_info(newurl, allow) is None:
-                raise FetchError(f"{url}: redirect to {newurl} refused (not https / not allowlisted)")
-            return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-    opener = urllib.request.build_opener(_Guard)
-    with opener.open(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=60) as r:
-        data = r.read(MAX_BYTES + 1)
-        ctype = r.headers.get("Content-Type", "")
-    if len(data) > MAX_BYTES:
-        raise FetchError(f"{url}: larger than {MAX_BYTES} bytes")
+    try:
+        data, ctype = plain_https_get(url, lambda u: I.domain_info(u, allow) is not None)
+    except ProviderCallError as e:
+        raise FetchError(str(e)) from e
     if data[:5] == b"%PDF-" or "pdf" in ctype:
         if not shutil.which("pdftotext"):
             raise FetchError("pdftotext (poppler-utils) is required for PDFs")

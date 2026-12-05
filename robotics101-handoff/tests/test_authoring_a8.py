@@ -303,7 +303,7 @@ EP2 = ROOT / "tests" / "fixtures" / "authoring" / "distance_with_light"
 @pytest.mark.skipif(len([p for p in EP2.glob("*.json") if len(p.stem) == 64]) < 5 or not list(EP2.glob("*.pages.json")),
                     reason="ep-002 recorded fixtures are local-only (third-party excerpts); record them with the A8 run")
 def test_ep002_live_recording_replays_offline_to_r1(tmp_path):
-    req = json.loads((EP2 / "request.json").read_text())
+    req = {**json.loads((EP2 / "request.json").read_text()), "budgetUsd": 3.0}   # replay still pre-checks the research worst case
     try:
         a = run(req, out_root=tmp_path / "a", fixture_dir=EP2, mode="fixture", stop_after="R1")
     except L.MissingFixture as e:                  # local recordings predate the consolidate stage

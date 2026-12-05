@@ -198,9 +198,6 @@ class FixtureProvider(LLMProvider):
         super().__init__(**kw)
         self.dir = Path(fixture_dir)
 
-    def reuses(self, key: str) -> bool:                 # replaying a recording is free: no worst-case pre-check
-        return (self.dir / f"{key}.json").is_file()
-
     def _raw(self, key, prompt_id, model, messages, schema, max_output_tokens, tools=None, effort=None):
         p = self.dir / f"{key}.json"
         if not p.is_file():
@@ -382,3 +379,26 @@ def write_fixture(fixture_dir: Path, prompt_id: str, prompt_version: str, model:
 __all__ = ["AnthropicProvider", "FixtureProvider", "LIVE_ENV", "LLMProvider", "LiveDisabled", "MissingFixture",
            "ProviderCallError", "ProviderOutputError", "RecordingProvider", "Result", "ScriptedProvider", "default_ledger",
            "fixture_key", "ledger_month_spent", "make_provider", "parse_json_text", "write_fixture"]
+
+
+def plain_https_get(url: str, url_ok, *, max_bytes: int = 8_000_000, timeout: int = 60,
+                    user_agent: str = "robotics101-authoring/0.1 (education project; plain fetch of a named public document)"):
+    """The one plain (non-model) network read: https only, every redirect target must also pass ``url_ok``.
+    Lives here with the other network code; used by ``fetch.fetch_one`` for named manufacturer documents."""
+    import urllib.request
+
+    class _Guard(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            if not newurl.startswith("https://") or not url_ok(newurl):
+                raise ProviderCallError(f"{url}: redirect to {newurl} refused (not https / not allowlisted)")
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+    if not url.startswith("https://") or not url_ok(url):
+        raise ProviderCallError(f"{url}: https and allowlisted hosts only")
+    with urllib.request.build_opener(_Guard).open(urllib.request.Request(url, headers={"User-Agent": user_agent}),
+                                                   timeout=timeout) as r:
+        data = r.read(max_bytes + 1)
+        ctype = r.headers.get("Content-Type", "")
+    if len(data) > max_bytes:
+        raise ProviderCallError(f"{url}: larger than {max_bytes} bytes")
+    return data, ctype
