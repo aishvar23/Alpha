@@ -172,3 +172,17 @@ https://docs.anthropic.com/en/docs/about-claude/pricing (IDs: `claude-opus-5-5` 
   verified, 14 single-source), 8-scene outline. Gap for the owner at R1: the infrared-sensor mechanism, reflection and
   tricky-surface claims are single-source (the one second source, a CMU page, is http-only), so the outline teaches
   light-vs-sound and infrared-as-warmth and leaves those concepts without a verified claim.
+
+
+### A8b — refocused ep-002 research (IR distance-sensor mechanism), still stopped at R1
+
+Owner chose option (b). Allowlist broadened (`authoring/sources.yaml`, https only; tiers A standards, B agencies/universities,
+C manufacturers/maker publishers): st.com C, ti.com C, vishay.com C, global.sharp C and sharp-world.com C (Sharp group, same as
+sharpsde.com), adafruit.com C, learn.sparkfun.com C, pololu.com C, learn.parallax.com C, mit.edu B, stanford.edu B,
+berkeley.edu B, cornell.edu B, gatech.edu B, noaa.gov B, exploratorium.edu B, nist.gov A. The request carries the focus
+(`mustInclude`/`avoid`/objectives), live outlines may cite only verified claims (one rewrite, then abort), every fetched
+allowlisted https page becomes a source even if the model did not list it, and prompt rendering is one pass (page text
+with `{...}` can no longer break it). Attempt 1 `r-9a3343029e76` (research $2.10) and the retry `r-343a8582cb9a` (plan and
+research reused free; extract v5 + outline) cost $2.8846 in the ledger; the ledger now totals $6.4583 over 21 billed calls.
+Result: 30 claims, 4 verified; only the time-of-flight mechanism (Pololu + Adafruit) is a verified *sensor* claim, so the
+outline teaches that and flags range, triangulation, colour/shine and sunlight as coverage gaps.
