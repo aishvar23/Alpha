@@ -1,0 +1,12 @@
+{
+  "topicId": "distance_with_light",
+  "topic": "Seeing distance with light",
+  "episodeNumber": 2,
+  "ageBand": "6-9",
+  "audience": "beginner",
+  "durationTargetSeconds": 300,
+  "madeForKids": true,
+  "cast": ["bolt", "maya", "nib"],
+  "budgetUsd": 8.0,
+  "mode": "record"
+}
