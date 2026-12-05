@@ -274,3 +274,19 @@ def test_record_mode_reuses_an_existing_fixture_without_a_paid_call(tmp_path):
     b = second.complete("plan", "plan", "1", "claude-opus-5-5", MSG, None, 2000)
     assert c2.requests == [] and b.output == a.output and b.usd == 0 and b.cache_hit
     assert len((tmp_path / "ledger.jsonl").read_text().splitlines()) == 2        # a $0 row, the original spend kept
+
+
+def test_plain_http_source_is_dropped_with_a_reason(tmp_path):
+    allow = yaml.safe_load(H.ALLOWLIST.read_text())
+    gold = {s["url"]: (H.GOLDEN_DIR / s["textFile"]).read_text()
+            for s in json.loads((H.GOLDEN_DIR / "sources.json").read_text())["sources"]}
+    outs = H.outputs()
+    first = outs[("research", 0)]["sources"][0]
+    http = first["url"].replace("https://", "http://", 1)
+    outs[("research", 0)]["sources"][0] = {**first, "url": http}
+    c = FakeClient(_stage_reply(outs, {**{u: t for u, t in gold.items() if u != first["url"]}, http: gold[first["url"]]}))
+    prov = L.AnthropicProvider(client=c, ledger=tmp_path / "l.jsonl")
+    res = run(H.REQUEST, out_root=tmp_path / "o", fixture_dir=tmp_path / "fx", mode="live", provider=prov,
+              allowlist=allow, stop_after="R1", ledger=tmp_path / "l.jsonl")
+    why = json.loads((res.run_dir / "run.json").read_text())["droppedReasons"]
+    assert "https" in why[http]

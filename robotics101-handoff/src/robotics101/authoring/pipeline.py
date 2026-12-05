@@ -425,6 +425,10 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
     sources, texts, dropped, dropped_why = [], {}, [], {}
     for s in found["sources"]:
         info = I.domain_info(s["url"], allow)
+        if info is not None and not s["url"].startswith("https://"):
+            dropped.append(s["url"])
+            dropped_why[s["url"]] = "not an https URL (the sources contract requires https)"
+            continue
         if info is None:
             dropped.append(s["url"])
             dropped_why[s["url"]] = "domain is blocked or not on the source allowlist"
