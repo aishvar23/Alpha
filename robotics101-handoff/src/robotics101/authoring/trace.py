@@ -62,6 +62,19 @@ class Budget:
         if self.month_usd is not None and self.month_spent + self.spent + worst_usd > self.month_usd + 1e-9:
             raise BudgetExceeded(f"{stage}: would exceed the monthly authoring cap ${self.month_usd:.2f}")
 
+    def breach(self) -> str | None:
+        """Why the ledger is already over a cap (after a call was charged), else None."""
+        if self.spent > self.run_usd + 1e-9:
+            return f"spent ${self.spent:.4f} exceeds the run budget ${self.run_usd:.2f}"
+        for stage, usd in self.by_stage.items():
+            c = self.stage_caps.get(stage)
+            if c is not None and usd > c + 1e-9:
+                return f"stage {stage} spent ${usd:.4f} exceeds its cap ${c:.2f}"
+        if self.month_usd is not None and self.month_spent + self.spent > self.month_usd + 1e-9:
+            return (f"month total ${self.month_spent + self.spent:.4f} exceeds the monthly authoring cap "
+                    f"${self.month_usd:.2f}")
+        return None
+
     def charge(self, stage: str, usd: float) -> None:
         self.spent = round(self.spent + usd, 6)
         self.by_stage[stage] = round(self.by_stage.get(stage, 0.0) + usd, 6)

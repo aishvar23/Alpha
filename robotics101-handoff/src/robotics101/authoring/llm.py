@@ -12,15 +12,18 @@ from __future__ import annotations
 import copy
 import json
 import os
+import re
 import time
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from robotics101.authoring.schemas import canonical, errors as _schema_errors, sha256_bytes
-from robotics101.authoring.trace import Budget, Trace, estimate_tokens, price_call
+from robotics101.authoring.trace import Budget, BudgetExceeded, Trace, estimate_tokens, price_call
 
 LIVE_ENV = "ROBOTICS101_AUTHORING_LIVE"
+LEDGER_ENV = "ROBOTICS101_AUTHORING_LEDGER"
 
 
 class MissingFixture(LookupError):
@@ -35,13 +38,45 @@ class LiveDisabled(RuntimeError):
     pass
 
 
+class ProviderCallError(RuntimeError):
+    """A provider call failed after part of it may have been billed (``usage`` carries what to charge)."""
+
+    def __init__(self, message: str, usage: dict | None = None):
+        super().__init__(message)
+        self.usage = usage or {}
+
+
+def default_ledger() -> Path:
+    from robotics101.authoring import DATA
+    return Path(os.environ.get(LEDGER_ENV) or DATA / "ledger.jsonl")
+
+
+def ledger_month_spent(ledger: Path | None = None, now: datetime | None = None) -> float:
+    """USD already recorded in the append-only spend ledger for the current calendar month (UTC)."""
+    path = Path(ledger) if ledger else default_ledger()
+    if not path.is_file():
+        return 0.0
+    month = (now or datetime.now(timezone.utc)).strftime("%Y-%m")
+    total = 0.0
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            rec = json.loads(line)
+            if str(rec.get("ts", "")).startswith(month):
+                total += float(rec.get("usd", 0.0))
+    return round(total, 6)
+
+
 def _norm_messages(messages: list[dict]) -> list[dict]:
     return [{"role": m["role"], "content": " ".join(str(m["content"]).split())} for m in messages]
 
 
-def fixture_key(prompt_id: str, prompt_version: str, model: str, messages: list[dict], schema: dict | None) -> str:
-    return sha256_bytes(canonical({"promptId": prompt_id, "promptVersion": prompt_version, "model": model,
-                                   "messages": _norm_messages(messages), "schema": schema}))
+def fixture_key(prompt_id: str, prompt_version: str, model: str, messages: list[dict], schema: dict | None,
+                tools: list[dict] | None = None) -> str:
+    doc = {"promptId": prompt_id, "promptVersion": prompt_version, "model": model,
+           "messages": _norm_messages(messages), "schema": schema}
+    if tools:                                   # only when used, so tool-less fixture keys never change
+        doc["tools"] = tools
+    return sha256_bytes(canonical(doc))
 
 
 @dataclass
@@ -53,49 +88,94 @@ class Result:
     searches: int
     usd: float
     cache_hit: bool
+    pages: dict | None = None                   # url -> {"text", "retrievedAt", "title"} fetched by a server tool
 
 
 class LLMProvider:
     name = "base"
     free = False                                # True: replayed / hand-written output, never priced ($0)
+    repairs = True                              # a schema-invalid reply gets ONE repair retry (ScriptedProvider: no)
 
-    def __init__(self, trace: Trace | None = None, budget: Budget | None = None):
+    def __init__(self, trace: Trace | None = None, budget: Budget | None = None, ledger: Path | None = None):
         self.trace = trace or Trace()
         self.budget = budget or Budget.from_config()
+        self.ledger = Path(ledger) if ledger else None   # append-only spend ledger (live providers only)
+        self.run_id: str | None = None
 
     def _raw(self, key: str, prompt_id: str, model: str, messages: list[dict], schema: dict | None,
-             max_output_tokens: int) -> dict:
+             max_output_tokens: int, tools: list[dict] | None = None, effort: str | None = None) -> dict:
         raise NotImplementedError
 
+    def _record(self, stage, prompt_id, prompt_version, model, key, in_tok, out_tok, searches, cache_hit, t0, error=None):
+        """Charge the budget, append the trace record and (live) the ledger — BEFORE any output validation, so a
+        billed reply that turns out malformed still counts against the cap."""
+        usd = 0.0 if self.free else price_call(model, in_tok, out_tok, searches)
+        self.budget.charge(stage, usd)
+        rec = self.trace.add(stage=stage, provider=self.name, model=model, promptId=prompt_id,
+                             promptVersion=prompt_version, fixtureKey=key, inputTokens=in_tok, outputTokens=out_tok,
+                             searches=searches, usd=usd,
+                             latencyMs=0.0 if self.free else round((time.monotonic() - t0) * 1000, 1),
+                             cacheHit=cache_hit)
+        if not self.free and self.ledger is not None:
+            self.ledger.parent.mkdir(parents=True, exist_ok=True)
+            row = {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"), "runId": self.run_id,
+                   "seq": rec["seq"], "stage": stage, "model": model, "promptId": prompt_id,
+                   "inputTokens": in_tok, "outputTokens": out_tok, "searches": searches, "usd": usd}
+            if error:
+                row["error"] = error
+            with self.ledger.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(row, sort_keys=True) + "\n")
+        breach = self.budget.breach()
+        if breach:                                # a call that overshoots (worst-case estimate was too low) aborts
+            raise BudgetExceeded(f"{stage}: {breach} — run aborted after the call that crossed the cap")
+        return usd
+
     def complete(self, stage: str, prompt_id: str, prompt_version: str, model: str, messages: list[dict],
-                 schema: dict | None = None, max_output_tokens: int = 8000) -> Result:
-        key = fixture_key(prompt_id, prompt_version, model, messages, schema)
+                 schema: dict | None = None, max_output_tokens: int = 8000, *, tools: list[dict] | None = None,
+                 effort: str | None = None, extra_input_tokens: int = 0, searches: int = 0) -> Result:
+        """``extra_input_tokens`` / ``searches`` widen the pre-call worst case for server tools (search results and
+        fetched pages enter the context, once per tool iteration)."""
+        key = fixture_key(prompt_id, prompt_version, model, messages, schema, tools)
         in_tok = sum(estimate_tokens(m["content"]) for m in messages)
-        self.budget.check(stage, price_call(model, in_tok, max_output_tokens))      # worst case, before the call
+        self.budget.check(stage, price_call(model, in_tok + extra_input_tokens, max_output_tokens, searches))
         t0 = time.monotonic()
-        raw = self._raw(key, prompt_id, model, messages, schema, max_output_tokens)
+        try:
+            raw = self._raw(key, prompt_id, model, messages, schema, max_output_tokens, tools, effort)
+        except ProviderCallError as e:            # billed part of a multi-step call: record it, then fail
+            u = e.usage or {}
+            self._record(stage, prompt_id, prompt_version, model, key, int(u.get("inputTokens", 0)),
+                         int(u.get("outputTokens", 0)), int(u.get("searches", 0)), False, t0, error="provider_error")
+            raise
+        u = raw.get("usage") or {}
+        in_u, out_u, srch = int(u.get("inputTokens", in_tok)), int(u.get("outputTokens", 0)), int(u.get("searches", 0))
+        usd = self._record(stage, prompt_id, prompt_version, model, key, in_u, out_u, srch,
+                           bool(u.get("cacheHit", self.free)), t0)
         out = raw.get("output")
         if isinstance(out, str):
-            try:
-                out = json.loads(out)
-            except json.JSONDecodeError as e:
-                raise ProviderOutputError(f"{stage}/{prompt_id}: output is not valid JSON ({e.msg} at {e.pos})") from e
+            out = parse_json_text(out, f"{stage}/{prompt_id}")
         if schema is not None:
             errs = _schema_errors_for(schema, out)
             if errs:
                 raise ProviderOutputError(f"{stage}/{prompt_id}: output violates its schema: {'; '.join(errs[:5])}")
-        u = raw.get("usage") or {}
-        res = Result(out, key, int(u.get("inputTokens", in_tok)), int(u.get("outputTokens", 0)),
-                     int(u.get("searches", 0)), 0.0, bool(u.get("cacheHit", self.free)))
-        res.usd = 0.0 if self.free else price_call(model, res.input_tokens, res.output_tokens,
-                                                                 res.searches)
-        self.budget.charge(stage, res.usd)
-        self.trace.add(stage=stage, provider=self.name, model=model, promptId=prompt_id, promptVersion=prompt_version,
-                       fixtureKey=key, inputTokens=res.input_tokens, outputTokens=res.output_tokens,
-                       searches=res.searches, usd=res.usd,
-                       latencyMs=0.0 if self.free else round((time.monotonic() - t0) * 1000, 1),
-                       cacheHit=res.cache_hit)
-        return res
+        return Result(out, key, in_u, out_u, srch, usd, bool(u.get("cacheHit", self.free)), raw.get("pages"))
+
+
+def parse_json_text(text: str, where: str):
+    """Model text → JSON: tolerate a ```json fence or prose around ONE object; anything else is an output error."""
+    t = text.strip()
+    m = re.search(r"```(?:json)?\s*(.*?)```", t, re.S)
+    if m:
+        t = m.group(1).strip()
+    try:
+        return json.loads(t)
+    except json.JSONDecodeError:
+        a, b = t.find("{"), t.rfind("}")
+        if a != -1 and b > a:
+            try:
+                return json.loads(t[a:b + 1])
+            except json.JSONDecodeError as e:
+                raise ProviderOutputError(f"{where}: output is not valid JSON ({e.msg} at {e.pos})") from e
+        raise ProviderOutputError(f"{where}: output is not valid JSON (no JSON object found)") from None
 
 
 def _schema_errors_for(schema: dict, doc: Any) -> list[str]:
@@ -114,12 +194,19 @@ class FixtureProvider(LLMProvider):
         super().__init__(**kw)
         self.dir = Path(fixture_dir)
 
-    def _raw(self, key, prompt_id, model, messages, schema, max_output_tokens):
+    def _raw(self, key, prompt_id, model, messages, schema, max_output_tokens, tools=None, effort=None):
         p = self.dir / f"{key}.json"
         if not p.is_file():
             raise MissingFixture(f"fixture mode: no fixture for {prompt_id} ({model}) — key {key} "
                                  f"(expected {p}); record it in A8 or hand-write it")
-        return json.loads(p.read_text(encoding="utf-8"))
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        side = raw.get("pagesFile")                # page bodies live in a git-ignored sidecar (third-party text)
+        if side:
+            sp = self.dir / side
+            if not sp.is_file():
+                raise MissingFixture(f"fixture {key}: page sidecar {side} is missing (not committed; re-record)")
+            raw["pages"] = json.loads(sp.read_text(encoding="utf-8"))
+        return raw
 
 
 class ScriptedProvider(LLMProvider):
@@ -128,12 +215,13 @@ class ScriptedProvider(LLMProvider):
     tests to swap one stage's output while the rest of the run replays. No network, $0."""
     name = "scripted"
     free = True
+    repairs = False
 
     def __init__(self, outputs: dict, **kw):
         super().__init__(**kw)
         self.outputs, self.calls = dict(outputs), {}
 
-    def _raw(self, key, prompt_id, model, messages, schema, max_output_tokens):
+    def _raw(self, key, prompt_id, model, messages, schema, max_output_tokens, tools=None, effort=None):
         n = self.calls.get(prompt_id, 0)
         self.calls[prompt_id] = n + 1
         if (prompt_id, n) not in self.outputs:
@@ -150,46 +238,115 @@ class RecordingProvider(LLMProvider):
         self.inner, self.dir = inner, Path(fixture_dir)
         self.name = f"recording:{inner.name}"
         self.free = inner.free
+        self.repairs = inner.repairs
+        self.ledger = inner.ledger
+        self.run_id = inner.run_id
 
-    def _raw(self, key, prompt_id, model, messages, schema, max_output_tokens):
-        raw = self.inner._raw(key, prompt_id, model, messages, schema, max_output_tokens)
+    def _raw(self, key, prompt_id, model, messages, schema, max_output_tokens, tools=None, effort=None):
+        raw = self.inner._raw(key, prompt_id, model, messages, schema, max_output_tokens, tools, effort)
         self.dir.mkdir(parents=True, exist_ok=True)
-        (self.dir / f"{key}.json").write_bytes(canonical({"key": key, "promptId": prompt_id, "model": model,
-                                                          "output": raw.get("output"), "usage": raw.get("usage")}))
+        doc = {"key": key, "promptId": prompt_id, "model": model, "output": raw.get("output"),
+               "usage": raw.get("usage")}
+        if raw.get("pages"):                       # third-party page text: sidecar, never committed (.gitignore)
+            side = f"{key}.pages.json"
+            (self.dir / side).write_bytes(canonical(raw["pages"]))
+            doc["pagesFile"] = side
+        (self.dir / f"{key}.json").write_bytes(canonical(doc))
         return raw
 
 
 class AnthropicProvider(LLMProvider):
     """Opt-in paid provider (A8). Refuses unless ROBOTICS101_AUTHORING_LIVE=1 and a key is configured; the key is
-    read from the environment or the gitignored .env via python-dotenv and never logged or stored."""
-    name = "anthropic"
+    read from the environment or the gitignored .env via python-dotenv and never logged, stored or put in a fixture.
 
-    def __init__(self, **kw):
+    Messages API notes (verified 2026-12-05, docs.anthropic.com models overview): Opus/Sonnet/Haiku 5.5 reject
+    ``temperature``/``top_p``/``top_k`` and manual thinking budgets; thinking is adaptive and counts toward
+    ``max_tokens`` — steer it with ``output_config.effort``. Server tools (web_search / web_fetch) run inside the
+    request; a ``pause_turn`` stop is continued (bounded). Page text from ``web_fetch`` results is returned as
+    ``pages`` so the run can store and verify it."""
+    name = "anthropic"
+    MAX_CONTINUATIONS = 3
+
+    def __init__(self, client=None, **kw):
         if os.environ.get(LIVE_ENV) != "1":
             raise LiveDisabled(f"paid authoring calls are disabled (set {LIVE_ENV}=1 only after the owner's S1 yes)")
         super().__init__(**kw)
+        if client is not None:                    # injected fake in tests (never a real client there)
+            self._client = client
+            return
         from dotenv import load_dotenv
         load_dotenv(os.environ.get("ROBOTICS101_DOTENV", ".env"))
         if not os.environ.get("ANTHROPIC_API_KEY"):
             raise LiveDisabled("ANTHROPIC_API_KEY is not configured")
         self._client = None
 
-    def _raw(self, key, prompt_id, model, messages, schema, max_output_tokens):   # pragma: no cover - A8 only
-        if self._client is None:
-            import anthropic                    # lazy: not a dependency until A8
-            self._client = anthropic.Anthropic()
+    def _raw(self, key, prompt_id, model, messages, schema, max_output_tokens, tools=None, effort=None):
+        if self._client is None:                  # pragma: no cover - live only
+            import anthropic                      # lazy: optional dependency (pyproject extra "authoring")
+            self._client = anthropic.Anthropic(max_retries=0)       # no silent retries: every call is ledgered
         system = "\n".join(m["content"] for m in messages if m["role"] == "system")
-        msgs = [m for m in messages if m["role"] != "system"]
-        r = self._client.messages.create(model=model, max_tokens=max_output_tokens, temperature=0,
-                                         system=system or None, messages=msgs)
-        text = "".join(getattr(b, "text", "") for b in r.content)
-        return {"output": text, "usage": {"inputTokens": r.usage.input_tokens, "outputTokens": r.usage.output_tokens}}
+        convo = [{"role": m["role"], "content": m["content"]} for m in messages if m["role"] != "system"]
+        kw = {"model": model, "max_tokens": max_output_tokens, "messages": convo}
+        if system:
+            kw["system"] = system
+        if tools:
+            kw["tools"] = tools
+        if effort:
+            kw["output_config"] = {"effort": effort}
+        use = {"inputTokens": 0, "outputTokens": 0, "searches": 0, "fetches": 0}
+        text, pages = [], {}
+        for step in range(self.MAX_CONTINUATIONS + 1):
+            try:
+                r = self._client.messages.create(**kw)
+            except Exception as e:                # noqa: BLE001 - SDK errors: nothing billed unless a step ran
+                raise ProviderCallError(f"{type(e).__name__}: {str(e)[:300]}", dict(use)) from None
+            u = r.usage
+            use["inputTokens"] += (int(u.input_tokens or 0) + int(getattr(u, "cache_read_input_tokens", 0) or 0)
+                                   + int(getattr(u, "cache_creation_input_tokens", 0) or 0))
+            use["outputTokens"] += int(u.output_tokens or 0)
+            stu = getattr(u, "server_tool_use", None)
+            if stu is not None:
+                use["searches"] += int(getattr(stu, "web_search_requests", 0) or 0)
+                use["fetches"] += int(getattr(stu, "web_fetch_requests", 0) or 0)
+            for blk in r.content:
+                t = getattr(blk, "type", "")
+                if t == "text":
+                    text.append(blk.text)
+                elif t == "web_fetch_tool_result":
+                    page = _fetched_page(blk)
+                    if page:
+                        pages[page.pop("url")] = page
+            if getattr(r, "stop_reason", None) == "pause_turn" and step < self.MAX_CONTINUATIONS:
+                kw["messages"] = convo + [{"role": "assistant", "content": [b.model_dump(mode="json", exclude_none=True)
+                                                                           for b in r.content]}]
+                continue
+            if getattr(r, "stop_reason", None) in ("max_tokens", "refusal"):
+                raise ProviderCallError(f"model stopped with {r.stop_reason}", dict(use))
+            break
+        out = {"output": "".join(text), "usage": use}
+        if pages:
+            out["pages"] = pages
+        return out
 
 
-def make_provider(mode: str, fixture_dir: Path, trace: Trace | None = None, budget: Budget | None = None) -> LLMProvider:
+def _fetched_page(blk) -> dict | None:
+    """``web_fetch_tool_result`` block -> {url, text, title, retrievedAt}; errors and PDFs/binary are skipped."""
+    res = getattr(blk, "content", None)
+    if res is None or getattr(res, "type", "") != "web_fetch_result":
+        return None
+    doc = getattr(res, "content", None)
+    src = getattr(doc, "source", None)
+    if src is None or getattr(src, "type", "") != "text":
+        return None
+    return {"url": res.url, "text": src.data, "title": getattr(doc, "title", None) or "",
+            "retrievedAt": getattr(res, "retrieved_at", None) or ""}
+
+
+def make_provider(mode: str, fixture_dir: Path, trace: Trace | None = None, budget: Budget | None = None,
+                  ledger: Path | None = None) -> LLMProvider:
     if mode == "fixture":
         return FixtureProvider(fixture_dir, trace=trace, budget=budget)
-    live = AnthropicProvider(trace=trace, budget=budget)
+    live = AnthropicProvider(trace=trace, budget=budget, ledger=ledger or default_ledger())
     return RecordingProvider(live, fixture_dir) if mode == "record" else live
 
 
@@ -205,4 +362,5 @@ def write_fixture(fixture_dir: Path, prompt_id: str, prompt_version: str, model:
 
 
 __all__ = ["AnthropicProvider", "FixtureProvider", "LIVE_ENV", "LLMProvider", "LiveDisabled", "MissingFixture",
-           "ProviderOutputError", "RecordingProvider", "Result", "ScriptedProvider", "fixture_key", "make_provider", "write_fixture"]
+           "ProviderCallError", "ProviderOutputError", "RecordingProvider", "Result", "ScriptedProvider", "default_ledger",
+           "fixture_key", "ledger_month_spent", "make_provider", "parse_json_text", "write_fixture"]
