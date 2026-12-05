@@ -1,0 +1,262 @@
+"""A8 (live authoring run, owner-approved $15 hard cap): everything here is OFFLINE — a fake Anthropic client stands in
+for the network, so these tests spend $0 and prove the guard, the request shape and the R1 stop."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+import yaml
+
+from robotics101.authoring import handwritten_ep001 as H
+from robotics101.authoring import llm as L
+from robotics101.authoring.config import prices
+from robotics101.authoring.pipeline import AuthoringError, research_tools, research_worst_case, run
+from robotics101.authoring.trace import Budget, BudgetExceeded, Trace
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Blk(SimpleNamespace):
+    def model_dump(self, **_):
+        return {"type": self.type}
+
+
+def reply(text="{}", *, inp=100, out=100, stop="end_turn", searches=0, fetches=0, extra=()):
+    u = SimpleNamespace(input_tokens=inp, output_tokens=out, cache_read_input_tokens=0, cache_creation_input_tokens=0,
+                        server_tool_use=SimpleNamespace(web_search_requests=searches, web_fetch_requests=fetches))
+    return SimpleNamespace(content=[*extra, Blk(type="text", text=text)], usage=u, stop_reason=stop)
+
+
+class FakeClient:
+    """Records every request; replies come from a list or a function of the request kwargs."""
+
+    def __init__(self, replies):
+        self.replies, self.requests = replies, []
+        self.messages = SimpleNamespace(create=self._create)
+
+    def _create(self, **kw):
+        self.requests.append(kw)
+        r = self.replies(kw) if callable(self.replies) else self.replies[len(self.requests) - 1]
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+
+@pytest.fixture(autouse=True)
+def live_env(monkeypatch):
+    monkeypatch.setenv(L.LIVE_ENV, "1")
+    monkeypatch.delenv("ROBOTICS101_AUTHORING_MAX_USD_MONTH", raising=False)
+
+
+def provider(client, tmp_path, **bkw):
+    trace = Trace(tmp_path / "trace.jsonl")
+    budget = Budget.from_config(**{"run_usd": 8.0, **bkw})
+    return L.AnthropicProvider(client=client, trace=trace, budget=budget, ledger=tmp_path / "ledger.jsonl")
+
+
+MSG = [{"role": "system", "content": "sys"}, {"role": "user", "content": "hi"}]
+
+
+# ------------------------------------------------------------------ prices + gate
+def test_prices_are_verified_with_url_and_date():
+    p = prices()
+    assert p["verified"] is True and p["verifiedOn"] == "2026-12-05"
+    assert p["source"].startswith("https://docs.anthropic.com/") and "pricing" in p["source"]
+    assert set(p["models"]) >= {"claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"}
+    assert p["models"]["claude-opus-5-5"]["output"] == 20.0 and p["searchPer1000"] == 10.0
+
+
+def test_live_provider_refuses_without_the_env_flag(monkeypatch, tmp_path):
+    monkeypatch.delenv(L.LIVE_ENV)
+    with pytest.raises(L.LiveDisabled):
+        L.AnthropicProvider(client=FakeClient([]))
+
+
+# ------------------------------------------------------------------ the cap aborts the run
+def test_pre_call_check_aborts_before_any_request(tmp_path):
+    c = FakeClient([reply()])
+    p = provider(c, tmp_path, run_usd=0.01)                   # an Opus call with 8000 max output costs > $0.16
+    with pytest.raises(BudgetExceeded):
+        p.complete("plan", "plan", "1", "claude-opus-5-5", MSG, None, 8000)
+    assert c.requests == [] and not (tmp_path / "ledger.jsonl").exists()
+
+
+def test_post_call_overshoot_aborts_and_is_still_ledgered(tmp_path):
+    big = reply(inp=3_000_000, out=500_000)                   # far more than the estimate allowed: $16
+    c = FakeClient([big])
+    p = provider(c, tmp_path, run_usd=50.0, month_spent=0.0)
+    p.budget.stage_caps = {}                                  # only the run/month caps matter here
+    p.budget.month_usd = 15.0
+    with pytest.raises(BudgetExceeded, match="after the call that crossed the cap"):
+        p.complete("research", "research", "1", "claude-opus-5-5", MSG, None, 100)
+    rows = [json.loads(x) for x in (tmp_path / "ledger.jsonl").read_text().splitlines()]
+    assert len(rows) == 1 and rows[0]["usd"] == pytest.approx(22.0) and p.trace.usd == pytest.approx(22.0)
+
+
+def test_month_cap_counts_the_persistent_ledger(tmp_path, monkeypatch):
+    monkeypatch.setenv("ROBOTICS101_AUTHORING_MAX_USD_MONTH", "15")
+    from datetime import datetime, timezone
+    ledger = tmp_path / "ledger.jsonl"
+    ledger.write_text(json.dumps({"ts": datetime.now(timezone.utc).isoformat(), "usd": 14.95}) + "\n"
+                      + json.dumps({"ts": "2020-01-01T00:00:00+00:00", "usd": 99.0}) + "\n")   # old month ignored
+    assert L.ledger_month_spent(ledger) == pytest.approx(14.95)
+    c = FakeClient([reply(json.dumps(H.curriculum()))])
+    prov = L.AnthropicProvider(client=c)
+    with pytest.raises(BudgetExceeded, match="monthly"):
+        run(H.REQUEST, out_root=tmp_path / "out", fixture_dir=tmp_path, mode="record", provider=prov,
+            allowlist=yaml.safe_load(H.ALLOWLIST.read_text()), ledger=ledger)
+    assert c.requests == []                                   # aborted BEFORE the first paid call
+
+
+def test_billed_but_malformed_reply_is_still_charged(tmp_path):
+    c = FakeClient([reply("not json at all", inp=1000, out=500)])
+    p = provider(c, tmp_path)
+    with pytest.raises(L.ProviderOutputError):
+        p.complete("plan", "plan", "1", "claude-sonnet-5-5", MSG, {"type": "object"}, 1000)
+    assert p.trace.usd > 0 and len(p.trace.records) == 1
+    assert len((tmp_path / "ledger.jsonl").read_text().splitlines()) == 1
+
+
+def test_failed_multi_step_call_charges_what_ran(tmp_path):
+    c = FakeClient([reply(stop="pause_turn", inp=5000, out=100), RuntimeError("boom")])
+    p = provider(c, tmp_path)
+    with pytest.raises(L.ProviderCallError):
+        p.complete("research", "research", "1", "claude-sonnet-5-5", MSG, None, 1000)
+    assert p.trace.records[0]["inputTokens"] == 5000 and p.trace.usd > 0
+
+
+# ------------------------------------------------------------------ request shape
+def test_request_has_no_sampling_params_and_sets_effort(tmp_path):
+    c = FakeClient([reply('{"ok": true}')])
+    p = provider(c, tmp_path)
+    r = p.complete("plan", "plan", "1", "claude-opus-5-5", MSG, None, 2000, effort="medium")
+    kw = c.requests[0]
+    assert r.output == {"ok": True} and kw["model"] == "claude-opus-5-5" and kw["output_config"] == {"effort": "medium"}
+    assert not {"temperature", "top_p", "top_k", "thinking"} & set(kw)
+    assert kw["system"] == "sys" and kw["messages"] == [{"role": "user", "content": "hi"}]
+
+
+def test_json_fence_is_stripped():
+    assert L.parse_json_text('Here:\n```json\n{"a": 1}\n```', "x") == {"a": 1}
+    assert L.parse_json_text('ok {"a": [1]} done', "x") == {"a": [1]}
+    with pytest.raises(L.ProviderOutputError):
+        L.parse_json_text("nothing", "x")
+
+
+def test_pause_turn_is_continued_and_pages_are_collected(tmp_path):
+    page = Blk(type="web_fetch_tool_result", content=SimpleNamespace(
+        type="web_fetch_result", url="https://www.nasa.gov/x", retrieved_at="2026-12-05T10:00:00Z",
+        content=SimpleNamespace(title="T", source=SimpleNamespace(type="text", data="page body"))))
+    err = Blk(type="web_fetch_tool_result", content=SimpleNamespace(type="web_fetch_tool_error", error_code="x"))
+    c = FakeClient([reply("", stop="pause_turn", inp=1000, out=50, searches=1, extra=[err]),
+                    reply('{"done": true}', inp=2000, out=60, fetches=1, extra=[page])])
+    p = provider(c, tmp_path)
+    r = p.complete("research", "research", "1", "claude-sonnet-5-5", MSG, None, 2000,
+                   tools=[{"type": "web_search_20250305", "name": "web_search"}])
+    assert len(c.requests) == 2 and c.requests[1]["messages"][-1]["role"] == "assistant"
+    assert r.output == {"done": True} and r.input_tokens == 3000 and r.output_tokens == 110 and r.searches == 1
+    assert r.pages == {"https://www.nasa.gov/x": {"text": "page body", "title": "T",
+                                                   "retrievedAt": "2026-12-05T10:00:00Z"}}
+
+
+def test_research_tools_are_allowlisted_capped_and_worst_case_fits_the_stage_cap():
+    from robotics101.authoring import independence as I
+    from robotics101.authoring.config import config
+    cfg = config()
+    tools = research_tools(I.allowlist(), cfg["live"])
+    assert {t["name"] for t in tools} == {"web_search", "web_fetch"}
+    for t in tools:
+        assert "wikipedia.org" not in t["allowed_domains"] and "medium.com" not in t["allowed_domains"]
+        assert "jpl.nasa.gov" not in t["allowed_domains"] and "nasa.gov" in t["allowed_domains"]   # parent covers it
+        assert t["max_uses"] <= 8
+    extra, n = research_worst_case(cfg["live"])
+    worst = L.price_call(cfg["roles"]["research"], 4000 + extra, cfg["live"]["maxOutputTokens"]["research"], n)
+    assert worst <= cfg["budget"]["stageCapsUsd"]["research"]
+
+
+# ------------------------------------------------------------------ whole live path, fake client, stop at R1
+def _stage_reply(outputs, golden_pages):
+    first = {"You plan one": "plan", "Answer the research": "research", "Turn the fetched": "extract",
+             "Write the beat outline": "outline"}
+
+    def f(kw):
+        text = kw["messages"][-1]["content"]
+        stage = next((v for k, v in first.items() if text.startswith(k)), None)
+        assert stage, f"the live run asked for a stage beyond R1: {text[:60]!r}"
+        extra = []
+        if stage == "research":
+            assert kw["tools"] and kw["output_config"]["effort"] == "low"
+            extra = [Blk(type="web_fetch_tool_result", content=SimpleNamespace(
+                type="web_fetch_result", url=u, retrieved_at="2026-12-05T10:00:00Z",
+                content=SimpleNamespace(title="t", source=SimpleNamespace(type="text", data=t))))
+                for u, t in golden_pages.items()]
+        else:
+            assert "tools" not in kw
+        assert "Output contract (JSON Schema)" in text
+        return reply(json.dumps(outputs[(stage, 0)]), inp=4000, out=1500, searches=3 if stage == "research" else 0,
+                     extra=extra)
+    return f
+
+
+def test_live_run_stops_at_r1_with_a_fake_client(tmp_path):
+    allow = yaml.safe_load(H.ALLOWLIST.read_text())
+    gold = {s["url"]: (H.GOLDEN_DIR / s["textFile"]).read_text()
+            for s in json.loads((H.GOLDEN_DIR / "sources.json").read_text())["sources"]}
+    c = FakeClient(_stage_reply(H.outputs(), gold))
+    ledger = tmp_path / "ledger.jsonl"
+    fx = tmp_path / "fx"
+    fx.mkdir()
+    prov = L.RecordingProvider(L.AnthropicProvider(client=c, ledger=ledger), fx)
+    res = run(H.REQUEST, out_root=tmp_path / "out", fixture_dir=fx, mode="record", provider=prov, allowlist=allow,
+              stop_after="R1", ledger=ledger)
+    d = res.run_dir
+    assert res.spec_path is None and res.calls == 4 == len(c.requests)
+    assert (d / "review" / "R1.json").is_file() and (d / "outline.json").is_file() and (d / "facts.json").is_file()
+    for absent in ("episode.source.json", "authoring_report.json", "screenplay.md", "line_claims.json"):
+        assert not (d / absent).exists(), absent
+    assert not (d / "review" / "R2.json").exists()
+    assert len(ledger.read_text().splitlines()) == 4 and res.usd == pytest.approx(
+        sum(json.loads(x)["usd"] for x in ledger.read_text().splitlines()))
+    run_json = json.loads((d / "run.json").read_text())
+    assert run_json["stoppedAfter"] == "R1" and run_json["review"]["R1"]["status"] == "awaiting owner"
+    # recorded fixtures: model output only; page bodies sit in git-ignored sidecars
+    keyed = [p for p in fx.glob("*.json") if len(p.stem) == 64]
+    assert len(keyed) == 4 and len(list(fx.glob("*.pages.json"))) == 1
+    assert not any("pages" in json.loads(p.read_text()) for p in keyed)
+    # and they replay offline, byte for byte, with no client
+    again = run(H.REQUEST, out_root=tmp_path / "out2", fixture_dir=fx, mode="fixture",
+                allowlist=allow, stop_after="R1")
+    assert again.usd == 0 and (again.run_dir / "outline.json").read_bytes() == (d / "outline.json").read_bytes()
+
+
+def test_unfetched_source_is_dropped_with_a_reason(tmp_path):
+    allow = yaml.safe_load(H.ALLOWLIST.read_text())
+    gold = {s["url"]: (H.GOLDEN_DIR / s["textFile"]).read_text()
+            for s in json.loads((H.GOLDEN_DIR / "sources.json").read_text())["sources"]}
+    urls = sorted(gold)
+    fetched = {u: gold[u] for u in urls[1:]}                  # the model cites a page the tool never fetched
+    c = FakeClient(_stage_reply(H.outputs(), fetched))
+    prov = L.AnthropicProvider(client=c, ledger=tmp_path / "l.jsonl")
+    res = run(H.REQUEST, out_root=tmp_path / "o", fixture_dir=tmp_path / "fx", mode="live", provider=prov,
+              allowlist=allow, stop_after="R1", ledger=tmp_path / "l.jsonl")
+    why = json.loads((res.run_dir / "run.json").read_text())["droppedReasons"]
+    assert urls[0] in why and "not fetched" in why[urls[0]]
+
+
+# ------------------------------------------------------------------ secrets hygiene
+SECRET = re.compile(r"sk-ant|x-api-key|authorization\s*[:=]|bearer\s+[a-z0-9]|ANTHROPIC_API_KEY|api[_-]?key\s*[:=]", re.I)
+
+
+def test_no_key_material_in_fixtures_goldens_or_ledger():
+    roots = [ROOT / "tests" / "fixtures" / "authoring", ROOT / "tests" / "golden" / "authoring",
+             ROOT / "authoring"]
+    hits = [str(p) for r in roots for p in r.rglob("*") if p.is_file() and SECRET.search(p.read_text(errors="ignore"))]
+    assert hits == []
+
+
+def test_page_sidecars_are_gitignored():
+    assert "tests/fixtures/authoring/**/*.pages.json" in (ROOT / ".gitignore").read_text()
