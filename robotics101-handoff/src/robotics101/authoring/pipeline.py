@@ -422,8 +422,10 @@ def _write_json(path: Path, doc) -> str:
 
 def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixture", provider=None,
         allowlist: dict | None = None, revise_rounds: int = 2, stop_after: str | None = None,
-        ledger: Path | None = None) -> RunResult:
-    """``stop_after="R1"`` ends the run right after the outline and the R1 packet (no script, no R2) — the A8 live run."""
+        ledger: Path | None = None, resume_from: Path | None = None) -> RunResult:
+    """``resume_from=<run dir>`` continues an R1-APPROVED run (A9): script → critique/revise → bind → gates → R2 packet,
+    reading plan/research/facts/outline from that run dir instead of calling the model for them.
+    ``stop_after="R1"`` ends the run right after the outline and the R1 packet (no script, no R2) — the A8 live run."""
     if stop_after not in (None, "R1"):
         raise AuthoringError("request", f"stop_after must be None or 'R1', got {stop_after!r}")
     from robotics101.authoring import curriculum as CU
@@ -447,10 +449,20 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
     episode_id = f"ep-{req['episodeNumber']:03d}"
     rid = run_id_for(req, mode)
     run_dir = Path(out_root) / episode_id / rid
+    if resume_from is not None:
+        from robotics101.authoring.review import check_review
+        run_dir, rid = Path(resume_from), Path(resume_from).name
+        r1s = check_review(run_dir, "R1")
+        if r1s["status"] != "approved":
+            raise AuthoringError("review", f"R1 must be approved at the current hashes before the script stage "
+                                           f"(status {r1s['status']}: {r1s.get('message', '')})")
+        if not (run_dir / "run.r1.json").is_file():
+            (run_dir / "run.r1.json").write_bytes((run_dir / "run.json").read_bytes())
     run_dir.mkdir(parents=True, exist_ok=True)
-    for stale in (SPEC_FILE, "authoring_report.json", "screenplay.md", "run.json", "verify.json"):   # never leave a stale spec
+    for stale in (SPEC_FILE, "authoring_report.json", "screenplay.md", "verify.json",
+                  *(() if resume_from is not None else ("run.json",))):          # never leave a stale spec
         (run_dir / stale).unlink(missing_ok=True)
-    trace = Trace(run_dir / "trace.jsonl")
+    trace = Trace(run_dir / ("trace.r2.jsonl" if resume_from is not None else "trace.jsonl"))
     month_spent = 0.0 if mode == "fixture" else ledger_month_spent(ledger)
     budget = Budget.from_config(run_usd=req["budgetUsd"], month_spent=month_spent)
     if provider is None:
@@ -459,7 +471,7 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
         provider.trace, provider.budget = trace, budget
         if ledger is not None and not provider.free:
             provider.ledger = Path(ledger)
-    provider.run_id = rid
+    provider.run_id = rid + ("-r2" if resume_from is not None else "")
     live_cfg = cfg["live"]
     allow = allowlist or I.allowlist()
     fetcher = Fetcher(Path(fixture_dir) / "pages.json")
@@ -484,169 +496,180 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
     def call(stage: str, pid: str, role: str, msgs: list[dict], sch: dict):
         return call_full(stage, pid, role, msgs, sch).output
 
-    arts["request.json"] = write_artifact(run_dir / "request.json", req, "request")
+    if resume_from is None:
+        arts["request.json"] = write_artifact(run_dir / "request.json", req, "request")
 
-    # 1 plan → curriculum.json
-    cur = call("plan", "plan", "writer", _msgs(
-        "plan", ageBand=req["ageBand"], topic=req.get("topic") or (topic or {}).get("title") or req["topicId"],
-        episodeNumber=str(req["episodeNumber"]), objectives=req.get("learningObjectives") or [],
-        mustInclude=req.get("mustInclude") or [], avoid=req.get("avoid") or [],
-        entry={k: topic[k] for k in ("topicId", "title", "concepts", "prerequisites", "reuses", "newVocabulary",
-                                     "standards") if topic and k in topic} if topic else {},
-        canon=canon_excerpt(req["episodeNumber"])), {"contract": "curriculum"})
-    if req.get("topicId") and cur["topicId"] != req["topicId"]:
-        raise AuthoringError("plan", f"curriculum topicId {cur['topicId']!r} != request {req['topicId']!r}")
-    arts["curriculum.json"] = write_artifact(run_dir / "curriculum.json", cur, "curriculum")
+        # 1 plan → curriculum.json
+        cur = call("plan", "plan", "writer", _msgs(
+            "plan", ageBand=req["ageBand"], topic=req.get("topic") or (topic or {}).get("title") or req["topicId"],
+            episodeNumber=str(req["episodeNumber"]), objectives=req.get("learningObjectives") or [],
+            mustInclude=req.get("mustInclude") or [], avoid=req.get("avoid") or [],
+            entry={k: topic[k] for k in ("topicId", "title", "concepts", "prerequisites", "reuses", "newVocabulary",
+                                         "standards") if topic and k in topic} if topic else {},
+            canon=canon_excerpt(req["episodeNumber"])), {"contract": "curriculum"})
+        if req.get("topicId") and cur["topicId"] != req["topicId"]:
+            raise AuthoringError("plan", f"curriculum topicId {cur['topicId']!r} != request {req['topicId']!r}")
+        arts["curriculum.json"] = write_artifact(run_dir / "curriculum.json", cur, "curriculum")
 
-    # 2 research → sources.json + pages/
-    use_tools = not fetcher.index                  # a fixture dir with pages.json is a hand-written web; none → live tools
-    rkw = {}
-    tools = None
-    if use_tools:
-        tools = research_tools(allow, live_cfg)
-        extra, nsearch = research_worst_case(live_cfg)
-        rkw = {"tools": tools, "extra_input_tokens": extra, "searches": nsearch}
-    rr = call_full("research", "research", "research", _msgs(
-        "research", allowedDomains=sorted(allow["domains"]), questions=cur.get("researchQuestions") or [],
-        maxSearches=str(live_cfg["research"]["maxSearches"]), maxFetches=str(live_cfg["research"]["maxFetches"])),
-        research_schema(), **rkw)
-    found, fetched = rr.output, rr.pages or {}
-    sources, texts, dropped, dropped_why = [], {}, [], {}
-    for s in found["sources"]:
-        info = I.domain_info(s["url"], allow)
-        if info is not None and not s["url"].startswith("https://"):
-            dropped.append(s["url"])
-            dropped_why[s["url"]] = "not an https URL (the sources contract requires https)"
-            continue
-        if info is None:
-            dropped.append(s["url"])
-            dropped_why[s["url"]] = "domain is blocked or not on the source allowlist"
-            continue
-        if any(x["url"] == s["url"] for x in sources):
-            dropped_why.setdefault(s["url"], "duplicate")
-            continue
-        page = None
+        # 2 research → sources.json + pages/
+        use_tools = not fetcher.index                  # a fixture dir with pages.json is a hand-written web; none → live tools
+        rkw = {}
+        tools = None
         if use_tools:
-            page = _find_page(fetched, s["url"])
-            if page is None:
+            tools = research_tools(allow, live_cfg)
+            extra, nsearch = research_worst_case(live_cfg)
+            rkw = {"tools": tools, "extra_input_tokens": extra, "searches": nsearch}
+        rr = call_full("research", "research", "research", _msgs(
+            "research", allowedDomains=sorted(allow["domains"]), questions=cur.get("researchQuestions") or [],
+            maxSearches=str(live_cfg["research"]["maxSearches"]), maxFetches=str(live_cfg["research"]["maxFetches"])),
+            research_schema(), **rkw)
+        found, fetched = rr.output, rr.pages or {}
+        sources, texts, dropped, dropped_why = [], {}, [], {}
+        for s in found["sources"]:
+            info = I.domain_info(s["url"], allow)
+            if info is not None and not s["url"].startswith("https://"):
                 dropped.append(s["url"])
-                dropped_why[s["url"]] = "not fetched in this run, so there is no page text to check the excerpts against"
+                dropped_why[s["url"]] = "not an https URL (the sources contract requires https)"
                 continue
-            text = page["text"]
+            if info is None:
+                dropped.append(s["url"])
+                dropped_why[s["url"]] = "domain is blocked or not on the source allowlist"
+                continue
+            if any(x["url"] == s["url"] for x in sources):
+                dropped_why.setdefault(s["url"], "duplicate")
+                continue
+            page = None
+            if use_tools:
+                page = _find_page(fetched, s["url"])
+                if page is None:
+                    dropped.append(s["url"])
+                    dropped_why[s["url"]] = "not fetched in this run, so there is no page text to check the excerpts against"
+                    continue
+                text = page["text"]
+            else:
+                text = fetcher.fetch(s["url"])
+            sid = f"s-{len(sources) + 1:02d}"
+            rel = f"pages/{sid}.txt"
+            (run_dir / "pages").mkdir(exist_ok=True)
+            (run_dir / rel).write_text(text, encoding="utf-8")
+            texts[sid] = text
+            sources.append({"sourceId": sid, "url": s["url"], "title": s["title"], "publisher": s["publisher"],
+                            "publisherGroup": info["group"], "tier": info["tier"],
+                            "retrievedAt": (page or {}).get("retrievedAt") or ("fixture" if provider.free else "live"),
+                            "contentSha256": sha256_bytes(text.encode()), "textFile": rel,
+                            "outboundLinks": list(s.get("outboundLinks") or []),
+                            "references": list(s.get("references") or [])})
+        added = []
+        if use_tools:
+            for url, page, info in uncited_pages(fetched, [x["url"] for x in sources] + dropped, allow, I.domain_info):
+                sid = f"s-{len(sources) + 1:02d}"
+                rel = f"pages/{sid}.txt"
+                (run_dir / "pages").mkdir(exist_ok=True)
+                (run_dir / rel).write_text(page["text"], encoding="utf-8")
+                texts[sid] = page["text"]
+                sources.append({"sourceId": sid, "url": url, "title": page.get("title") or url, "publisher": info["group"],
+                                "publisherGroup": info["group"], "tier": info["tier"],
+                                "retrievedAt": page.get("retrievedAt") or "live",
+                                "contentSha256": sha256_bytes(page["text"].encode()), "textFile": rel,
+                                "outboundLinks": [], "references": []})
+                added.append(url)
+        primary = len(sources)                         # sources the (recorded) extraction pass sees
+        extra_added = []
+        if use_tools:                                  # A8c: named manufacturer documents fetched for free, not by the model
+            for url, page in sorted(load_extra_pages(fixture_dir).items()):
+                info = I.domain_info(url, allow)
+                if info is None or not url.startswith("https://") or any(x["url"] == url for x in sources):
+                    continue
+                sid = f"s-{len(sources) + 1:02d}"
+                rel = f"pages/{sid}.txt"
+                (run_dir / "pages").mkdir(exist_ok=True)
+                (run_dir / rel).write_text(page["text"], encoding="utf-8")
+                texts[sid] = page["text"]
+                sources.append({"sourceId": sid, "url": url, "title": page.get("title") or url, "publisher": info["group"],
+                                "publisherGroup": info["group"], "tier": info["tier"],
+                                "retrievedAt": page.get("retrievedAt") or "live",
+                                "contentSha256": sha256_bytes(page["text"].encode()), "textFile": rel,
+                                "outboundLinks": [], "references": []})
+                extra_added.append(url)
+        if not sources:
+            raise AuthoringError("research", "no allowlisted source survived", [f"{u}: {w}" for u, w in dropped_why.items()])
+        sources_doc = {"sources": sources}
+        arts["sources.json"] = write_artifact(run_dir / "sources.json", sources_doc, "sources")
+
+        # 3 extract → facts.extracted.json ; 4 verify → facts.json
+        extracted = call("extract", "extract", "research", _msgs(
+            "extract", sources=[{**{k: s[k] for k in ("sourceId", "url", "title", "publisher")}, "text": texts[s["sourceId"]]}
+                                for s in sources[:primary]], concepts=cur["concepts"],
+            questions=cur.get("researchQuestions") or []), {"contract": "facts"})
+        if extracted.get("lineClaims"):
+            raise AuthoringError("extract", "line↔claim mapping belongs to the script stage, not extract")
+        arts["facts.extracted.json"] = write_artifact(run_dir / "facts.extracted.json", extracted, "facts")
+        consolidation = None
+        if use_tools:                                  # cross-source consolidation: paraphrased agreeing sources → one claim
+            cons = call("consolidate", "consolidate", "research", _msgs(
+                "consolidate", newSourceIds=[x["sourceId"] for x in sources[primary:]] or "none",
+                concepts=[c["id"] for c in cur["concepts"]],
+                claims=[{"claimId": c["claimId"], "text": c["text"], "concept": c["concept"],
+                         "supports": [x["sourceId"] for x in c["support"]]} for c in extracted["claims"]],
+                sources=[{**{k: s[k] for k in ("sourceId", "url", "publisher")}, "text": texts[s["sourceId"]]}
+                         for s in sources]), consolidate_schema())
+            extracted_for_verify, consolidation = apply_consolidation(
+                extracted, cons, texts, {c["id"] for c in cur["concepts"]})
+            _write_json(run_dir / "consolidation.json", consolidation)
         else:
-            text = fetcher.fetch(s["url"])
-        sid = f"s-{len(sources) + 1:02d}"
-        rel = f"pages/{sid}.txt"
-        (run_dir / "pages").mkdir(exist_ok=True)
-        (run_dir / rel).write_text(text, encoding="utf-8")
-        texts[sid] = text
-        sources.append({"sourceId": sid, "url": s["url"], "title": s["title"], "publisher": s["publisher"],
-                        "publisherGroup": info["group"], "tier": info["tier"],
-                        "retrievedAt": (page or {}).get("retrievedAt") or ("fixture" if provider.free else "live"),
-                        "contentSha256": sha256_bytes(text.encode()), "textFile": rel,
-                        "outboundLinks": list(s.get("outboundLinks") or []),
-                        "references": list(s.get("references") or [])})
-    added = []
-    if use_tools:
-        for url, page, info in uncited_pages(fetched, [x["url"] for x in sources] + dropped, allow, I.domain_info):
-            sid = f"s-{len(sources) + 1:02d}"
-            rel = f"pages/{sid}.txt"
-            (run_dir / "pages").mkdir(exist_ok=True)
-            (run_dir / rel).write_text(page["text"], encoding="utf-8")
-            texts[sid] = page["text"]
-            sources.append({"sourceId": sid, "url": url, "title": page.get("title") or url, "publisher": info["group"],
-                            "publisherGroup": info["group"], "tier": info["tier"],
-                            "retrievedAt": page.get("retrievedAt") or "live",
-                            "contentSha256": sha256_bytes(page["text"].encode()), "textFile": rel,
-                            "outboundLinks": [], "references": []})
-            added.append(url)
-    primary = len(sources)                         # sources the (recorded) extraction pass sees
-    extra_added = []
-    if use_tools:                                  # A8c: named manufacturer documents fetched for free, not by the model
-        for url, page in sorted(load_extra_pages(fixture_dir).items()):
-            info = I.domain_info(url, allow)
-            if info is None or not url.startswith("https://") or any(x["url"] == url for x in sources):
-                continue
-            sid = f"s-{len(sources) + 1:02d}"
-            rel = f"pages/{sid}.txt"
-            (run_dir / "pages").mkdir(exist_ok=True)
-            (run_dir / rel).write_text(page["text"], encoding="utf-8")
-            texts[sid] = page["text"]
-            sources.append({"sourceId": sid, "url": url, "title": page.get("title") or url, "publisher": info["group"],
-                            "publisherGroup": info["group"], "tier": info["tier"],
-                            "retrievedAt": page.get("retrievedAt") or "live",
-                            "contentSha256": sha256_bytes(page["text"].encode()), "textFile": rel,
-                            "outboundLinks": [], "references": []})
-            extra_added.append(url)
-    if not sources:
-        raise AuthoringError("research", "no allowlisted source survived", [f"{u}: {w}" for u, w in dropped_why.items()])
-    sources_doc = {"sources": sources}
-    arts["sources.json"] = write_artifact(run_dir / "sources.json", sources_doc, "sources")
+            extracted_for_verify = extracted
+        facts, verify_problems = I.verify_claims(extracted_for_verify, sources_doc, texts, allow)
+        arts["facts.json"] = write_artifact(run_dir / "facts.json", facts, "facts")
+        _write_json(run_dir / "verify.json", {"problems": verify_problems,
+                                              "status": {c["claimId"]: c["status"] for c in facts["claims"]}})
+        status = {c["claimId"]: c["status"] for c in facts["claims"]}
 
-    # 3 extract → facts.extracted.json ; 4 verify → facts.json
-    extracted = call("extract", "extract", "research", _msgs(
-        "extract", sources=[{**{k: s[k] for k in ("sourceId", "url", "title", "publisher")}, "text": texts[s["sourceId"]]}
-                            for s in sources[:primary]], concepts=cur["concepts"],
-        questions=cur.get("researchQuestions") or []), {"contract": "facts"})
-    if extracted.get("lineClaims"):
-        raise AuthoringError("extract", "line↔claim mapping belongs to the script stage, not extract")
-    arts["facts.extracted.json"] = write_artifact(run_dir / "facts.extracted.json", extracted, "facts")
-    consolidation = None
-    if use_tools:                                  # cross-source consolidation: paraphrased agreeing sources → one claim
-        cons = call("consolidate", "consolidate", "research", _msgs(
-            "consolidate", newSourceIds=[x["sourceId"] for x in sources[primary:]] or "none",
-            concepts=[c["id"] for c in cur["concepts"]],
-            claims=[{"claimId": c["claimId"], "text": c["text"], "concept": c["concept"],
-                     "supports": [x["sourceId"] for x in c["support"]]} for c in extracted["claims"]],
-            sources=[{**{k: s[k] for k in ("sourceId", "url", "publisher")}, "text": texts[s["sourceId"]]}
-                     for s in sources]), consolidate_schema())
-        extracted_for_verify, consolidation = apply_consolidation(
-            extracted, cons, texts, {c["id"] for c in cur["concepts"]})
-        _write_json(run_dir / "consolidation.json", consolidation)
-    else:
-        extracted_for_verify = extracted
-    facts, verify_problems = I.verify_claims(extracted_for_verify, sources_doc, texts, allow)
-    arts["facts.json"] = write_artifact(run_dir / "facts.json", facts, "facts")
-    _write_json(run_dir / "verify.json", {"problems": verify_problems,
-                                          "status": {c["claimId"]: c["status"] for c in facts["claims"]}})
-    status = {c["claimId"]: c["status"] for c in facts["claims"]}
+        # 5 outline → outline.json, then the R1 packet (never approved here)
+        outline_msgs = _msgs(
+            "outline", durationTargetSeconds=str(req["durationTargetSeconds"]), cast=P.registry_excerpt(cast),
+            mustInclude=req.get("mustInclude") or [], avoid=req.get("avoid") or [], objectives=cur["objectives"],
+            canon=canon_excerpt(req["episodeNumber"]),
+            claims=[{k: c.get(k) for k in ("claimId", "kidText", "concept", "status")} for c in facts["claims"]],
+            catalog=build_catalog())
+        outline = call("outline", "outline", "writer", outline_msgs, {"contract": "outline"})
+        if use_tools:      # live research: a teaching beat may cite only verified (>= 2 independent publishers) claims
+            canon_concepts = set((topic or {}).get("reuses") or [])
 
-    # 5 outline → outline.json, then the R1 packet (never approved here)
-    outline_msgs = _msgs(
-        "outline", durationTargetSeconds=str(req["durationTargetSeconds"]), cast=P.registry_excerpt(cast),
-        mustInclude=req.get("mustInclude") or [], avoid=req.get("avoid") or [], objectives=cur["objectives"],
-        canon=canon_excerpt(req["episodeNumber"]),
-        claims=[{k: c.get(k) for k in ("claimId", "kidText", "concept", "status")} for c in facts["claims"]],
-        catalog=build_catalog())
-    outline = call("outline", "outline", "writer", outline_msgs, {"contract": "outline"})
-    if use_tools:      # live research: a teaching beat may cite only verified (>= 2 independent publishers) claims
-        canon_concepts = set((topic or {}).get("reuses") or [])
-
-        def weak_ids(o):
-            """Unverified claim ids cited, plus Explain/Fix beats on a new concept with no claim at all."""
-            bad = {cid for s in o["scenes"] for b in s["beats"] for cid in b.get("claimIds") or []
-                   if status.get(cid) not in ("verified", None)}
-            for s in o["scenes"]:
-                for i, b in enumerate(s["beats"]):
-                    conc = b.get("concept") or s.get("concept")
-                    if (b["purpose"].lower().lstrip().startswith(("explain", "fix")) and not b.get("claimIds")
-                            and conc and conc not in canon_concepts):
-                        bad.add(f"{s['sceneId']}#beat{i}(no claim)")
-            return sorted(bad)
-        weak = weak_ids(outline)
-        if weak:
-            last = outline_msgs[-1]
-            retry = [*outline_msgs[:-1], {**last, "content": last["content"] + "\n\nYour previous outline has teaching lines "
-                     f"without a verified (2-independent-publisher) claim: {weak}. Rewrite it citing only verified claim ids ({sorted(k for k, v in status.items() if v == 'verified')})."}]
-            outline = call("outline", "outline", "writer", retry, {"contract": "outline"})
+            def weak_ids(o):
+                """Unverified claim ids cited, plus Explain/Fix beats on a new concept with no claim at all."""
+                bad = {cid for s in o["scenes"] for b in s["beats"] for cid in b.get("claimIds") or []
+                       if status.get(cid) not in ("verified", None)}
+                for s in o["scenes"]:
+                    for i, b in enumerate(s["beats"]):
+                        conc = b.get("concept") or s.get("concept")
+                        if (b["purpose"].lower().lstrip().startswith(("explain", "fix")) and not b.get("claimIds")
+                                and conc and conc not in canon_concepts):
+                            bad.add(f"{s['sceneId']}#beat{i}(no claim)")
+                return sorted(bad)
             weak = weak_ids(outline)
             if weak:
-                raise AuthoringError("outline", "outline cites claims that are not verified by 2 independent publishers", weak)
-    unknown = sorted({cid for s in outline["scenes"] for b in s["beats"] for cid in b.get("claimIds") or []
-                      if cid not in status})
-    if unknown:
-        raise AuthoringError("outline", "outline cites unknown claims", unknown)
-    arts["outline.json"] = write_artifact(run_dir / "outline.json", outline, "outline")
+                last = outline_msgs[-1]
+                retry = [*outline_msgs[:-1], {**last, "content": last["content"] + "\n\nYour previous outline has teaching lines "
+                         f"without a verified (2-independent-publisher) claim: {weak}. Rewrite it citing only verified claim ids ({sorted(k for k, v in status.items() if v == 'verified')})."}]
+                outline = call("outline", "outline", "writer", retry, {"contract": "outline"})
+                weak = weak_ids(outline)
+                if weak:
+                    raise AuthoringError("outline", "outline cites claims that are not verified by 2 independent publishers", weak)
+        unknown = sorted({cid for s in outline["scenes"] for b in s["beats"] for cid in b.get("claimIds") or []
+                          if cid not in status})
+        if unknown:
+            raise AuthoringError("outline", "outline cites unknown claims", unknown)
+        arts["outline.json"] = write_artifact(run_dir / "outline.json", outline, "outline")
+    else:                                         # continue an R1-approved run: stages 1-5 are the approved artifacts
+        def _load(name):
+            return json.loads((run_dir / name).read_text(encoding="utf-8"))
+        cur, facts, outline = _load("curriculum.json"), _load("facts.json"), _load("outline.json")
+        sources = _load("sources.json")["sources"]
+        prev = json.loads((run_dir / "run.r1.json").read_text(encoding="utf-8"))
+        dropped, verify_problems = prev.get("droppedSources", []), prev.get("verifyProblems", [])
+        from robotics101.authoring.schemas import sha256_file
+        arts = {n: sha256_file(run_dir / n) for n in ("request.json", "curriculum.json", "facts.extracted.json",
+                                                      "facts.json", "sources.json", "outline.json")}
     r1 = write_packet(run_dir, "R1")
     claim_counts = {k: sum(1 for c in facts["claims"] if c["status"] == k)
                     for k in ("verified", "single_source", "unverified", "contradicted")}
@@ -776,7 +799,9 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
                "verifyProblems": verify_problems, "droppedSources": dropped,
                "claims": claim_counts,
                "artifacts": {k: arts[k] for k in sorted(arts)},
-               "review": {"R1": {"packet": "review/R1.json", "packetSha256": r1[1], "status": "awaiting owner"},
+               "resumedFromApprovedR1": resume_from is not None,
+               "review": {"R1": {"packet": "review/R1.json", "packetSha256": r1[1],
+                                 "status": "approved (owner)" if resume_from is not None else "awaiting owner"},
                           "R2": {"packet": "review/R2.json", "packetSha256": r2[1], "status": "awaiting owner"}}}
     _write_json(run_dir / "run.json", summary)
     return RunResult(run_dir, rid, episode_id, run_dir / SPEC_FILE, rep, rounds, trace.usd, len(trace.records),

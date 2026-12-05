@@ -136,10 +136,12 @@ def _cmd_run(args) -> int:
 
     from robotics101.authoring.pipeline import AuthoringError, run
     req = json.loads(args.request.read_text(encoding="utf-8"))
+    if args.budget_usd is not None:
+        req = {**req, "budgetUsd": args.budget_usd}
     allow = yaml.safe_load(args.allowlist.read_text(encoding="utf-8")) if args.allowlist else None
     try:
         res = run(req, out_root=args.out, fixture_dir=args.fixtures, mode=args.mode, allowlist=allow,
-                  revise_rounds=args.revise_rounds, stop_after=args.stop_after)
+                  revise_rounds=args.revise_rounds, stop_after=args.stop_after, resume_from=args.resume_from)
     except AuthoringError as e:
         print(f"authoring run FAILED at {e}", file=sys.stderr)
         return 1
@@ -186,6 +188,9 @@ def _extra3(asub) -> None:
     r.add_argument("--revise-rounds", type=int, default=2)
     r.add_argument("--stop-after", choices=["R1"], default=None,
                    help="stop after the outline + R1 packet (no script, no R2)")
+    r.add_argument("--resume-from", type=Path, default=None,
+                   help="continue an R1-APPROVED run dir: script → critique/revise → bind → gates → R2 packet (A9)")
+    r.add_argument("--budget-usd", type=float, default=None, help="override the request's run budget")
     r.set_defaults(func=_cmd_run)
 
 

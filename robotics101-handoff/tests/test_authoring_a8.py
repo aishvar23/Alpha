@@ -442,3 +442,32 @@ def test_plain_fetch_is_https_allowlisted_and_text_only(tmp_path):
         F.fetch_one("https://www.reddit.com/r/robotics")
     text, title = F.html_to_text("<html><title>T</title><nav>menu</nav><script>x=1</script><p>Light bounces.</p></html>")
     assert text == "Light bounces." and title == "T"
+
+
+# ------------------------------------------------------------------ A9: continue from an owner-approved R1
+def _approve(run_dir, who="test-owner"):
+    """A TEST stand-in for the owner's approval record (code in src/ never writes one)."""
+    from robotics101.authoring.review import approval_path, packet, packet_sha256
+    from robotics101.authoring.schemas import write_artifact
+    write_artifact(approval_path(run_dir, "R1"), {"point": "R1", "approvedSha256": packet_sha256(packet(run_dir, "R1")),
+                                                  "reviewer": who, "decision": "approved", "timestamp": "t"}, "review_approval")
+
+
+def test_resume_requires_an_approved_unchanged_r1_and_continues_to_r2(tmp_path):
+    import shutil
+    allow = yaml.safe_load(H.ALLOWLIST.read_text())
+    r1 = run(H.REQUEST, out_root=tmp_path / "o", fixture_dir=H.FIXTURE_DIR, allowlist=allow, stop_after="R1")
+    with pytest.raises(AuthoringError, match="R1 must be approved"):
+        run(H.REQUEST, out_root=tmp_path / "x", fixture_dir=H.FIXTURE_DIR, allowlist=allow, resume_from=r1.run_dir)
+    _approve(r1.run_dir)
+    res = run(H.REQUEST, out_root=tmp_path / "x", fixture_dir=H.FIXTURE_DIR, allowlist=allow, resume_from=r1.run_dir)
+    assert res.run_dir == r1.run_dir and (r1.run_dir / "review" / "R2.json").is_file()
+    assert not (r1.run_dir / "review" / "R2.approval.json").exists()          # R2 is never approved by code
+    assert (r1.run_dir / "run.r1.json").is_file() and (r1.run_dir / "trace.r2.jsonl").is_file()
+    assert json.loads((r1.run_dir / "run.json").read_text())["review"]["R1"]["status"] == "approved (owner)"
+    assert res.report["status"] == "pass"
+    # an edit after approval voids it
+    (r1.run_dir / "outline.json").write_bytes((r1.run_dir / "outline.json").read_bytes() + b" ")
+    with pytest.raises(AuthoringError, match="sha_mismatch"):
+        run(H.REQUEST, out_root=tmp_path / "x", fixture_dir=H.FIXTURE_DIR, allowlist=allow, resume_from=r1.run_dir)
+    shutil.rmtree(tmp_path / "x", ignore_errors=True)

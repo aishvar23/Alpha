@@ -24,9 +24,9 @@ budget:
     extract: 1.00
     consolidate: 0.60
     outline: 0.75
-    script: 1.50
+    script: 3.00
     bind: 0.75
-    critique: 1.50
+    critique: 3.00
     revise: 3.00
   maxRetries: 2
 live:                          # A8: settings that only matter for paid calls (record/live); never in a fixture key
