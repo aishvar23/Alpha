@@ -140,7 +140,7 @@ class LLMProvider:
         fetched pages enter the context, once per tool iteration)."""
         key = fixture_key(prompt_id, prompt_version, model, messages, schema, tools)
         in_tok = sum(estimate_tokens(m["content"]) for m in messages)
-        if not self.free and not self.reuses(key):                  # a call served from a recorded fixture costs nothing: no worst case
+        if not self.reuses(key):                  # a call served from a recorded fixture costs nothing: no worst case
             self.budget.check(stage, price_call(model, in_tok + extra_input_tokens, max_output_tokens, searches))
         t0 = time.monotonic()
         try:

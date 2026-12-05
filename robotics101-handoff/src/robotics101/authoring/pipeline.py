@@ -623,13 +623,13 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
         canon_concepts = set((topic or {}).get("reuses") or [])
 
         def weak_ids(o):
-            """Unverified claim ids cited, plus 'Explain' beats on a new concept with no claim at all."""
+            """Unverified claim ids cited, plus Explain/Fix beats on a new concept with no claim at all."""
             bad = {cid for s in o["scenes"] for b in s["beats"] for cid in b.get("claimIds") or []
                    if status.get(cid) not in ("verified", None)}
             for s in o["scenes"]:
                 for i, b in enumerate(s["beats"]):
                     conc = b.get("concept") or s.get("concept")
-                    if (b["purpose"].lower().lstrip().startswith("explain") and not b.get("claimIds")
+                    if (b["purpose"].lower().lstrip().startswith(("explain", "fix")) and not b.get("claimIds")
                             and conc and conc not in canon_concepts):
                         bad.add(f"{s['sceneId']}#beat{i}(no claim)")
             return sorted(bad)
