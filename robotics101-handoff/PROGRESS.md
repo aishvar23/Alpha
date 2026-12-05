@@ -275,3 +275,5 @@ Environment notes: `.venv` is Python 3.12 with manim/jsonschema/pytest; add pack
 - M02 AI authoring (fixture LLM mode), M03 template library + render sandbox, M04 Azure orchestration, M05 review dashboard (approval UI writing `approval.json`), M06 real YouTube private upload (needs owner OAuth + explicit approval bound to `finalVideoSha256`).
 
 _A8c (Dec 5, 2026):_ ep-002 extraction/verification re-check — consolidation stage, retailer-family independence rule, two named manufacturer docs (ST VL53L0X datasheet, TI SLOA190B) fetched free; step spend $0.8111 (month $7.2693 of $15); R1 `out/authoring/ep-002/r-1b8cddf1f45a/review/R1.json`, still awaiting the owner. See docs/AUTHORING.md.
+
+_A9 (Dec 5, 2026):_ ep-002 R1 approved by the owner with two edits (hash-bound `review/R1.approval.json`); `--resume-from` added; script stage blocked at the format gate (no host template for new concept scenes, `template: null` invalid); $1.0409 spent, month $8.3102 of $15; R2 not produced.

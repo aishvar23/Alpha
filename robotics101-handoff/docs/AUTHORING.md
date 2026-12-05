@@ -201,3 +201,17 @@ pages; not `learn.*`) that share a chip/part number are ONE source family (`inde
 https-only, allowlisted plain GET (PDF via `pdftotext`) into a git-ignored `extra_pages.json`; they become extra sources after
 the recorded extraction set. Recorded fixtures (and fixture replays) skip the worst-case pre-check. Outline prompt v4: teach
 one sensing method; every Explain/Fix on a new concept needs a verified claim (checked in code, one rewrite then abort).
+
+
+### A9 — R1 approved with two edits; script stage blocked by a missing host template (R2 not reached)
+
+Owner approved the ep-002 R1 outline with two edits (scene-004 "1-millimeter steps" → "measures very precisely"; scene-006
+rewritten as a red/blue/black colour test on c-09, shiny tray + "tricky conditions" line removed). The edited outline is
+`outline.json` (pre-edit copy `outline.pre-edit.json`, edit log `review/R1.edits.json`); the R1 packet was rebuilt and the owner's
+approval recorded in `review/R1.approval.json` bound to the edited packet hash. `robotics101 authoring run … --resume-from
+<run dir> [--budget-usd N]` continues an R1-approved run (refuses unless `check_review` says approved at the current hashes; the
+R1 `run.json` is kept as `run.r1.json`, the continuation traces to `trace.r2.jsonl`). First live attempt (8 scene scripts + 2
+revise calls, $1.0409) stopped at the format gate: the writer set `template: null` on scenes 2–6, which the EpisodeSpec schema
+rejects (`template` must be a registered string), and every registered template is a bespoke ep-001 staging (sound ping, robot
+checkup, servo, …) with its own default shots — there is no generic host for a new "light sensor" concept scene. That is a template
+library decision for the owner (new host template vs. closest-template host + gap), not something to paper over in code.
