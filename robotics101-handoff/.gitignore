@@ -22,3 +22,6 @@ media/
 tts-cache/
 models/
 tools/rhubarb/
+
+# A8: raw third-party page text fetched by a live research run (record mode) — never committed (public repo)
+tests/fixtures/authoring/**/*.pages.json

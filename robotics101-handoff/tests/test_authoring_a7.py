@@ -65,7 +65,7 @@ def test_trace_is_all_fixture_and_free(golden_run):
     assert {r["provider"] for r in recs} == {"fixture"} and sum(r["usd"] for r in recs) == 0.0
     assert [r["stage"] for r in recs] == (["plan", "research", "extract", "outline"] + ["script"] * 8 +
                                           ["critique"] * 2 + ["revise"] + ["critique"] * 2 + ["bind"])
-    assert {r["model"] for r in recs if r["stage"] == "critique"} == {"claude-opus-5.5", "claude-sonnet-5.5"}
+    assert {r["model"] for r in recs if r["stage"] == "critique"} == {"claude-opus-5-5", "claude-sonnet-5-5"}
     assert all((H.FIXTURE_DIR / f"{r['fixtureKey']}.json").is_file() for r in recs)
 
 

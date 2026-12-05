@@ -139,10 +139,14 @@ def _cmd_run(args) -> int:
     allow = yaml.safe_load(args.allowlist.read_text(encoding="utf-8")) if args.allowlist else None
     try:
         res = run(req, out_root=args.out, fixture_dir=args.fixtures, mode=args.mode, allowlist=allow,
-                  revise_rounds=args.revise_rounds)
+                  revise_rounds=args.revise_rounds, stop_after=args.stop_after)
     except AuthoringError as e:
         print(f"authoring run FAILED at {e}", file=sys.stderr)
         return 1
+    if res.spec_path is None:                      # --stop-after R1
+        print(f"run {res.run_id}: {res.calls} calls, ${res.usd:.4f}; stopped after R1 (no script, no R2)")
+        print(f"review: {res.run_dir / 'review' / 'R1.json'} written - awaiting the owner (never auto-approved)")
+        return 0
     for g in res.report["gates"]:
         flag = "ok  " if g["ok"] else ("FAIL" if g["blocking"] else "warn")
         print(f"{flag} {g['id']}: {g['message']}")
@@ -162,6 +166,8 @@ def _extra3(asub) -> None:
     r.add_argument("--mode", choices=["fixture", "record", "live"], default="fixture",
                    help="record/live need ROBOTICS101_AUTHORING_LIVE=1 + a key (A8, owner-approved only)")
     r.add_argument("--revise-rounds", type=int, default=2)
+    r.add_argument("--stop-after", choices=["R1"], default=None,
+                   help="stop after the outline + R1 packet (no script, no R2)")
     r.set_defaults(func=_cmd_run)
 
 

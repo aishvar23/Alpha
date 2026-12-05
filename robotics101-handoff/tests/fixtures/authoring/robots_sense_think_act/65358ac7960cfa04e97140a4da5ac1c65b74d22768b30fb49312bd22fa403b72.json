@@ -1,6 +1,6 @@
 {
-  "key": "2beadd17ff69a45d33593d5af815b1f1b82ae5b2762a51a4d53a8784fc16db5c",
-  "model": "claude-opus-5.5",
+  "key": "65358ac7960cfa04e97140a4da5ac1c65b74d22768b30fb49312bd22fa403b72",
+  "model": "claude-opus-5-5",
   "output": {
     "canonRecap": [],
     "concepts": [

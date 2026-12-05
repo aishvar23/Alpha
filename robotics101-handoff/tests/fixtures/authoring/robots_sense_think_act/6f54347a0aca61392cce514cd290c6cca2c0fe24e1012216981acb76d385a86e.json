@@ -1,6 +1,6 @@
 {
-  "key": "e09a89473530a69af0ce513635b8175fa9cce024c1304da4147ceec7aa24b4e6",
-  "model": "claude-opus-5.5",
+  "key": "6f54347a0aca61392cce514cd290c6cca2c0fe24e1012216981acb76d385a86e",
+  "model": "claude-opus-5-5",
   "output": {
     "changed": [
       "scene-004 beat 13: range now 'up to 3 meters' (c-15, parameter rangeMeters) instead of 'as far away as you like'"

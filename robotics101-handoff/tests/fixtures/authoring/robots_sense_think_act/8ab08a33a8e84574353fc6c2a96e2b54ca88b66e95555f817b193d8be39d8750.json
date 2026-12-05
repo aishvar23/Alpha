@@ -1,6 +1,6 @@
 {
-  "key": "27aa6f1f9c6f803a6a7b2baf1a365ceb4a1c84a22b222be203f007d08fec83a8",
-  "model": "claude-sonnet-5.5",
+  "key": "8ab08a33a8e84574353fc6c2a96e2b54ca88b66e95555f817b193d8be39d8750",
+  "model": "claude-opus-5-5",
   "output": {
     "findings": [
       {
@@ -19,22 +19,22 @@
       "age_fit": {
         "evidence": "Phew. Don't scare me like that, buddy!",
         "reason": "short lines, concrete examples, no scary moments",
-        "score": 5
+        "score": 4
       },
       "character_voice": {
         "evidence": "Ping! Nib is 1.2 meters away!",
         "reason": "Bolt is eager and wrong first; Maya teaches; Nib only beeps",
-        "score": 4
+        "score": 5
       },
       "clarity": {
         "evidence": "The sound bounces off things and comes back.",
         "reason": "one idea per scene, each explained once with a picture",
-        "score": 5
+        "score": 4
       },
       "engagement": {
         "evidence": "Sense, think, act!",
         "reason": "the boxes hook pays off in the rematch; the recap chant invites joining in",
-        "score": 5
+        "score": 4
       },
       "fun": {
         "evidence": "So I'm basically a bat. A bat with wheels!",

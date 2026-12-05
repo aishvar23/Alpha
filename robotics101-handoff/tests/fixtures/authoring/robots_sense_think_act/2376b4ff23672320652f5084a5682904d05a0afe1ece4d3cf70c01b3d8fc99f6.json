@@ -1,6 +1,6 @@
 {
-  "key": "52bc967cd1a61d23972707f7ad85149dccc3559581087ea3124e1bfea646ae88",
-  "model": "claude-sonnet-5.5",
+  "key": "2376b4ff23672320652f5084a5682904d05a0afe1ece4d3cf70c01b3d8fc99f6",
+  "model": "claude-sonnet-5-5",
   "output": {
     "findings": [
       {

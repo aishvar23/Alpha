@@ -100,12 +100,51 @@ class RunResult:
     run_dir: Path
     run_id: str
     episode_id: str
-    spec_path: Path
+    spec_path: Path | None
     report: dict
     rounds: int
     usd: float
     calls: int
     artifacts: dict = field(default_factory=dict)
+
+
+def schema_text(sch: dict) -> str:
+    doc = schema(sch["contract"]) if "contract" in sch else sch
+    return json.dumps(doc, separators=(",", ":"), sort_keys=True, ensure_ascii=False)
+
+
+def with_schema(msgs: list[dict], sch: dict) -> list[dict]:
+    """Every prompt ends with its output contract, so a live model sees exactly what the validator will check."""
+    last = msgs[-1]
+    note = ("\n\nOutput contract (JSON Schema). Reply with ONE JSON document that validates against it - no prose, "
+            "no code fence:\n" + schema_text(sch))
+    return [*msgs[:-1], {**last, "content": last["content"] + note}]
+
+
+def research_tools(allow: dict, live: dict) -> list[dict]:
+    """Server-side web tools for live research, restricted to the allowlisted (counting) domains and capped by use."""
+    doms = sorted(d for d, v in allow["domains"].items() if not v.get("neverCounts"))
+    doms = [d for d in doms if not any(d.endswith("." + o) for o in doms)]      # a parent domain covers its subdomains
+    r = live["research"]
+    return [{"type": "web_search_20250305", "name": "web_search", "max_uses": r["maxSearches"],
+             "allowed_domains": doms},
+            {"type": "web_fetch_20250910", "name": "web_fetch", "max_uses": r["maxFetches"], "allowed_domains": doms,
+             "max_content_tokens": r["maxContentTokens"], "citations": {"enabled": False}}]
+
+
+def research_worst_case(live: dict) -> tuple[int, int]:
+    """(extra input tokens, searches) for the pre-call budget check: each of the N server-tool iterations re-bills the
+    whole growing context, so N results of T tokens cost T*N*(N+1)/2 input tokens in the worst case."""
+    r = live["research"]
+    n = r["maxSearches"] + r["maxFetches"]
+    return r["searchResultTokens"] * n * (n + 1) // 2, r["maxSearches"]
+
+
+def _find_page(pages: dict, url: str) -> dict | None:
+    for cand in (url, url.split("#")[0], url.split("#")[0].rstrip("/"), url.split("#")[0].rstrip("/") + "/"):
+        if cand in pages:
+            return pages[cand]
+    return None
 
 
 def _msgs(pid: str, **values) -> list[dict]:
@@ -293,13 +332,17 @@ def _write_json(path: Path, doc) -> str:
 # ------------------------------------------------------------------ the run
 
 def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixture", provider=None,
-        allowlist: dict | None = None, revise_rounds: int = 2) -> RunResult:
+        allowlist: dict | None = None, revise_rounds: int = 2, stop_after: str | None = None,
+        ledger: Path | None = None) -> RunResult:
+    """``stop_after="R1"`` ends the run right after the outline and the R1 packet (no script, no R2) — the A8 live run."""
+    if stop_after not in (None, "R1"):
+        raise AuthoringError("request", f"stop_after must be None or 'R1', got {stop_after!r}")
     from robotics101.authoring import curriculum as CU
     from robotics101.authoring import independence as I
     from robotics101.authoring.catalog import build_catalog
     from robotics101.authoring.gaps import apply_placeholders
     from robotics101.authoring.gates import run_gates
-    from robotics101.authoring.llm import make_provider
+    from robotics101.authoring.llm import ledger_month_spent, make_provider
     from robotics101.authoring.review import write_packet
     from robotics101.authoring.screenplay import screenplay
     from robotics101.validation import validate_episode
@@ -319,18 +362,38 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
     for stale in (SPEC_FILE, "authoring_report.json", "screenplay.md", "run.json", "verify.json"):   # never leave a stale spec
         (run_dir / stale).unlink(missing_ok=True)
     trace = Trace(run_dir / "trace.jsonl")
-    budget = Budget.from_config(run_usd=req["budgetUsd"])
+    month_spent = 0.0 if mode == "fixture" else ledger_month_spent(ledger)
+    budget = Budget.from_config(run_usd=req["budgetUsd"], month_spent=month_spent)
     if provider is None:
-        provider = make_provider(mode, Path(fixture_dir), trace, budget)
+        provider = make_provider(mode, Path(fixture_dir), trace, budget, ledger=ledger)
     else:
         provider.trace, provider.budget = trace, budget
+        if ledger is not None and not provider.free:
+            provider.ledger = Path(ledger)
+    provider.run_id = rid
+    live_cfg = cfg["live"]
     allow = allowlist or I.allowlist()
     fetcher = Fetcher(Path(fixture_dir) / "pages.json")
     cast = req["cast"]
     arts: dict[str, str] = {}
 
+    def call_full(stage: str, pid: str, role: str, msgs: list[dict], sch: dict, **kw):
+        from robotics101.authoring.llm import ProviderOutputError
+        msgs = with_schema(msgs, sch)
+        mx = MAX_OUT[stage] if provider.free else live_cfg["maxOutputTokens"][stage]
+        for attempt in range(2 if provider.repairs else 1):          # one repair retry (paid and ledgered)
+            try:
+                return provider.complete(stage, pid, P.version(pid, cast), roles[role], msgs, sch, mx,
+                                         effort=live_cfg["effort"].get(stage), **kw)
+            except ProviderOutputError as e:
+                if attempt or not provider.repairs:
+                    raise
+                last = msgs[-1]
+                msgs = [*msgs[:-1], {**last, "content": last["content"] + f"\n\nYour previous reply was rejected: "
+                                     f"{e}. Reply again with ONE JSON document that satisfies the contract."}]
+
     def call(stage: str, pid: str, role: str, msgs: list[dict], sch: dict):
-        return provider.complete(stage, pid, P.version(pid, cast), roles[role], msgs, sch, MAX_OUT[stage]).output
+        return call_full(stage, pid, role, msgs, sch).output
 
     arts["request.json"] = write_artifact(run_dir / "request.json", req, "request")
 
@@ -338,24 +401,46 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
     cur = call("plan", "plan", "writer", _msgs(
         "plan", ageBand=req["ageBand"], topic=req.get("topic") or (topic or {}).get("title") or req["topicId"],
         episodeNumber=str(req["episodeNumber"]), objectives=req.get("learningObjectives") or [],
+        entry={k: topic[k] for k in ("topicId", "title", "concepts", "prerequisites", "reuses", "newVocabulary",
+                                     "standards") if topic and k in topic} if topic else {},
         canon=canon_excerpt(req["episodeNumber"])), {"contract": "curriculum"})
     if req.get("topicId") and cur["topicId"] != req["topicId"]:
         raise AuthoringError("plan", f"curriculum topicId {cur['topicId']!r} != request {req['topicId']!r}")
     arts["curriculum.json"] = write_artifact(run_dir / "curriculum.json", cur, "curriculum")
 
     # 2 research → sources.json + pages/
-    found = call("research", "research", "research", _msgs(
-        "research", allowedDomains=sorted(allow["domains"]), questions=cur.get("researchQuestions") or []),
-        research_schema())
-    sources, texts, dropped = [], {}, []
+    use_tools = not fetcher.index                  # a fixture dir with pages.json is a hand-written web; none → live tools
+    rkw = {}
+    tools = None
+    if use_tools:
+        tools = research_tools(allow, live_cfg)
+        extra, nsearch = research_worst_case(live_cfg)
+        rkw = {"tools": tools, "extra_input_tokens": extra, "searches": nsearch}
+    rr = call_full("research", "research", "research", _msgs(
+        "research", allowedDomains=sorted(allow["domains"]), questions=cur.get("researchQuestions") or [],
+        maxSearches=str(live_cfg["research"]["maxSearches"]), maxFetches=str(live_cfg["research"]["maxFetches"])),
+        research_schema(), **rkw)
+    found, fetched = rr.output, rr.pages or {}
+    sources, texts, dropped, dropped_why = [], {}, [], {}
     for s in found["sources"]:
         info = I.domain_info(s["url"], allow)
         if info is None:
             dropped.append(s["url"])
+            dropped_why[s["url"]] = "domain is blocked or not on the source allowlist"
             continue
         if any(x["url"] == s["url"] for x in sources):
+            dropped_why.setdefault(s["url"], "duplicate")
             continue
-        text = fetcher.fetch(s["url"])
+        page = None
+        if use_tools:
+            page = _find_page(fetched, s["url"])
+            if page is None:
+                dropped.append(s["url"])
+                dropped_why[s["url"]] = "not fetched in this run, so there is no page text to check the excerpts against"
+                continue
+            text = page["text"]
+        else:
+            text = fetcher.fetch(s["url"])
         sid = f"s-{len(sources) + 1:02d}"
         rel = f"pages/{sid}.txt"
         (run_dir / "pages").mkdir(exist_ok=True)
@@ -363,12 +448,12 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
         texts[sid] = text
         sources.append({"sourceId": sid, "url": s["url"], "title": s["title"], "publisher": s["publisher"],
                         "publisherGroup": info["group"], "tier": info["tier"],
-                        "retrievedAt": "fixture" if provider.free else "live",
+                        "retrievedAt": (page or {}).get("retrievedAt") or ("fixture" if provider.free else "live"),
                         "contentSha256": sha256_bytes(text.encode()), "textFile": rel,
                         "outboundLinks": list(s.get("outboundLinks") or []),
                         "references": list(s.get("references") or [])})
     if not sources:
-        raise AuthoringError("research", "no allowlisted source survived", dropped)
+        raise AuthoringError("research", "no allowlisted source survived", [f"{u}: {w}" for u, w in dropped_why.items()])
     sources_doc = {"sources": sources}
     arts["sources.json"] = write_artifact(run_dir / "sources.json", sources_doc, "sources")
 
@@ -395,7 +480,18 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
     if unknown:
         raise AuthoringError("outline", "outline cites unknown claims", unknown)
     arts["outline.json"] = write_artifact(run_dir / "outline.json", outline, "outline")
-    write_packet(run_dir, "R1")
+    r1 = write_packet(run_dir, "R1")
+    claim_counts = {k: sum(1 for c in facts["claims"] if c["status"] == k)
+                    for k in ("verified", "single_source", "unverified", "contradicted")}
+    if stop_after == "R1":
+        _write_json(run_dir / "run.json", {
+            "runId": rid, "episodeId": episode_id, "mode": mode, "provider": provider.name, "stoppedAfter": "R1",
+            "calls": len(trace.records), "usd": trace.usd, "verifyProblems": verify_problems,
+            "droppedSources": dropped, "droppedReasons": dropped_why, "claims": claim_counts,
+            "artifacts": {k: arts[k] for k in sorted(arts)},
+            "review": {"R1": {"packet": "review/R1.json", "packetSha256": r1[1], "status": "awaiting owner"}}})
+        return RunResult(run_dir, rid, episode_id, None, {}, 0, trace.usd, len(trace.records),
+                         {k: arts[k] for k in sorted(arts)})
 
     # 6 script, scene by scene
     golden = next(s for s in json.loads(GOLDEN_SPEC.read_text(encoding="utf-8"))["scenes"]
@@ -508,8 +604,7 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
     summary = {"runId": rid, "episodeId": episode_id, "mode": mode, "provider": provider.name,
                "calls": len(trace.records), "usd": trace.usd, "reviseRounds": rounds,
                "verifyProblems": verify_problems, "droppedSources": dropped,
-               "claims": {k: sum(1 for c in facts["claims"] if c["status"] == k)
-                          for k in ("verified", "single_source", "unverified", "contradicted")},
+               "claims": claim_counts,
                "artifacts": {k: arts[k] for k in sorted(arts)},
                "review": {"R1": {"packet": "review/R1.json", "packetSha256": r1[1], "status": "awaiting owner"},
                           "R2": {"packet": "review/R2.json", "packetSha256": r2[1], "status": "awaiting owner"}}}

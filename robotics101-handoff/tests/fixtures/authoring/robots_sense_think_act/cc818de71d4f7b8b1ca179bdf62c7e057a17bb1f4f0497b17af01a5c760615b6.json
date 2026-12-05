@@ -1,6 +1,6 @@
 {
-  "key": "af2876186342b3d58062d67c3c3a3c33057fc432dd2b23c7061c7768cd70bfd2",
-  "model": "claude-opus-5.5",
+  "key": "cc818de71d4f7b8b1ca179bdf62c7e057a17bb1f4f0497b17af01a5c760615b6",
+  "model": "claude-opus-5-5",
   "output": {
     "lineClaims": [],
     "scene": {

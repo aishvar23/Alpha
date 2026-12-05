@@ -24,6 +24,8 @@ render = ["manim==0.22.1"]
 # Offline cartoon-voice fallback (M02.2). Model files (Apache-2.0) go in models/kokoro/ — see README.
 # Note: kokoro-onnx pulls phonemizer (GPL-3.0) as a runtime dependency; used locally, not redistributed.
 kokoro = ["kokoro-onnx>=0.4", "soundfile>=0.12"]
+# Live authoring (A8): the Anthropic SDK. Imported lazily, only when ROBOTICS101_AUTHORING_LIVE=1 and a key is set.
+authoring = ["anthropic>=2.17,<3"]
 
 [project.scripts]
 robotics101 = "robotics101.cli:main"
