@@ -276,7 +276,9 @@ def test_record_mode_reuses_an_existing_fixture_without_a_paid_call(tmp_path):
     assert len((tmp_path / "ledger.jsonl").read_text().splitlines()) == 2        # a $0 row, the original spend kept
 
 
-def test_plain_http_source_is_dropped_with_a_reason(tmp_path):
+def test_plain_http_source_is_dropped_then_unverified_claims_may_not_be_taught(tmp_path):
+    """The http page is dropped (https only), its claims lose their second publisher, and a live outline that still
+    cites them gets exactly one rewrite request and then aborts the run (no teaching on single-source claims)."""
     allow = yaml.safe_load(H.ALLOWLIST.read_text())
     gold = {s["url"]: (H.GOLDEN_DIR / s["textFile"]).read_text()
             for s in json.loads((H.GOLDEN_DIR / "sources.json").read_text())["sources"]}
@@ -286,10 +288,12 @@ def test_plain_http_source_is_dropped_with_a_reason(tmp_path):
     outs[("research", 0)]["sources"][0] = {**first, "url": http}
     c = FakeClient(_stage_reply(outs, {**{u: t for u, t in gold.items() if u != first["url"]}, http: gold[first["url"]]}))
     prov = L.AnthropicProvider(client=c, ledger=tmp_path / "l.jsonl")
-    res = run(H.REQUEST, out_root=tmp_path / "o", fixture_dir=tmp_path / "fx", mode="live", provider=prov,
-              allowlist=allow, stop_after="R1", ledger=tmp_path / "l.jsonl")
-    why = json.loads((res.run_dir / "run.json").read_text())["droppedReasons"]
-    assert "https" in why[http]
+    with pytest.raises(AuthoringError, match="not verified"):
+        run(H.REQUEST, out_root=tmp_path / "o", fixture_dir=tmp_path / "fx", mode="live", provider=prov,
+            allowlist=allow, stop_after="R1", ledger=tmp_path / "l.jsonl")
+    outline_calls = [r for r in c.requests if r["messages"][-1]["content"].startswith("Write the beat outline")]
+    assert len(outline_calls) == 2 and "NOT verified" in outline_calls[1]["messages"][-1]["content"]
+
 
 
 EP2 = ROOT / "tests" / "fixtures" / "authoring" / "distance_with_light"
@@ -304,3 +308,17 @@ def test_ep002_live_recording_replays_offline_to_r1(tmp_path):
     assert a.usd == 0 and a.calls == 4 and a.spec_path is None
     assert (a.run_dir / "outline.json").read_bytes() == (b.run_dir / "outline.json").read_bytes()
     assert (a.run_dir / "review" / "R1.json").is_file() and not (a.run_dir / "review" / "R2.json").exists()
+
+
+def test_broadened_allowlist_is_https_domains_with_valid_tiers():
+    from robotics101.authoring import independence as I
+    allow = I.allowlist()
+    for dom, info in allow["domains"].items():
+        assert re.fullmatch(r"[a-z0-9.-]+\.[a-z]+", dom) and "/" not in dom and info["tier"] in "ABCD" and info["group"]
+    for added in ("st.com", "ti.com", "adafruit.com", "learn.sparkfun.com", "pololu.com", "global.sharp", "noaa.gov",
+                  "mit.edu", "vishay.com"):
+        assert added in allow["domains"]
+    # Sharp's two domains share one publisher group, so they can never count as two independent sources
+    assert allow["domains"]["global.sharp"]["group"] == allow["domains"]["sharpsde.com"]["group"]
+    assert I.domain_info("https://learn.adafruit.com/x", allow)["group"] == "Adafruit"
+    assert I.domain_info("https://www.reddit.com/x", allow) is None

@@ -402,6 +402,7 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
     cur = call("plan", "plan", "writer", _msgs(
         "plan", ageBand=req["ageBand"], topic=req.get("topic") or (topic or {}).get("title") or req["topicId"],
         episodeNumber=str(req["episodeNumber"]), objectives=req.get("learningObjectives") or [],
+        mustInclude=req.get("mustInclude") or [], avoid=req.get("avoid") or [],
         entry={k: topic[k] for k in ("topicId", "title", "concepts", "prerequisites", "reuses", "newVocabulary",
                                      "standards") if topic and k in topic} if topic else {},
         canon=canon_excerpt(req["episodeNumber"])), {"contract": "curriculum"})
@@ -477,10 +478,26 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
     status = {c["claimId"]: c["status"] for c in facts["claims"]}
 
     # 5 outline → outline.json, then the R1 packet (never approved here)
-    outline = call("outline", "outline", "writer", _msgs(
+    outline_msgs = _msgs(
         "outline", durationTargetSeconds=str(req["durationTargetSeconds"]), cast=P.registry_excerpt(cast),
+        mustInclude=req.get("mustInclude") or [], avoid=req.get("avoid") or [], objectives=cur["objectives"],
+        canon=canon_excerpt(req["episodeNumber"]),
         claims=[{k: c.get(k) for k in ("claimId", "kidText", "concept", "status")} for c in facts["claims"]],
-        catalog=build_catalog()), {"contract": "outline"})
+        catalog=build_catalog())
+    outline = call("outline", "outline", "writer", outline_msgs, {"contract": "outline"})
+    if use_tools:      # live research: a teaching beat may cite only verified (>= 2 independent publishers) claims
+        def weak_ids(o):
+            return sorted({cid for s in o["scenes"] for b in s["beats"] for cid in b.get("claimIds") or []
+                           if status.get(cid) not in ("verified", None)})
+        weak = weak_ids(outline)
+        if weak:
+            last = outline_msgs[-1]
+            retry = [*outline_msgs[:-1], {**last, "content": last["content"] + "\n\nYour previous outline cited claims that "
+                     f"are NOT verified: {weak}. Rewrite it citing only verified claim ids ({sorted(k for k, v in status.items() if v == 'verified')})."}]
+            outline = call("outline", "outline", "writer", retry, {"contract": "outline"})
+            weak = weak_ids(outline)
+            if weak:
+                raise AuthoringError("outline", "outline cites claims that are not verified by 2 independent publishers", weak)
     unknown = sorted({cid for s in outline["scenes"] for b in s["beats"] for cid in b.get("claimIds") or []
                       if cid not in status})
     if unknown:

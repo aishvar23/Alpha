@@ -25,4 +25,24 @@ domains:
   vexrobotics.com: {group: VEX, tier: C}
   britannica.com: {group: Britannica, tier: D}
   wikipedia.org: {group: Wikipedia, tier: D, neverCounts: true}
+  # --- A8 broadening (owner review): sensor manufacturers, maker learning guides, university robotics, more agencies.
+  # https only is enforced by the pipeline (http sources are dropped). Tiers: A standards bodies, B agencies/universities,
+  # C manufacturers and maker-education publishers, D general encyclopaedias.
+  st.com: {group: STMicroelectronics, tier: C}            # time-of-flight (VL53) product + app-note pages
+  ti.com: {group: TexasInstruments, tier: C}              # optical / proximity sensing application notes
+  vishay.com: {group: Vishay, tier: C}                    # IR emitter / proximity-sensor application notes
+  global.sharp: {group: Sharp, tier: C}                   # Sharp Global (GP2Y distance sensors)
+  sharp-world.com: {group: Sharp, tier: C}
+  adafruit.com: {group: Adafruit, tier: C}                # learn.adafruit.com guides + product pages
+  learn.sparkfun.com: {group: SparkFun, tier: C}
+  pololu.com: {group: Pololu, tier: C}                    # robot-kit maker; Sharp / VL53 sensor pages
+  learn.parallax.com: {group: Parallax, tier: C}
+  mit.edu: {group: MIT, tier: B}
+  stanford.edu: {group: Stanford, tier: B}
+  berkeley.edu: {group: UCBerkeley, tier: B}
+  cornell.edu: {group: Cornell, tier: B}
+  gatech.edu: {group: GeorgiaTech, tier: B}
+  noaa.gov: {group: NOAA, tier: B}                        # sunlight / infrared in the atmosphere
+  nist.gov: {group: NIST, tier: A}
+  exploratorium.edu: {group: Exploratorium, tier: B}
 blocked: [medium.com, quora.com, reddit.com, youtube.com, tiktok.com, pinterest.com]

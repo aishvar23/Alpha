@@ -113,7 +113,7 @@ def test_prompt_registry_versions_follow_registry():
     assert v.startswith("1+") and len(v) == 2 + 12
     assert all(PR.version(p) for p in PR.PROMPT_IDS)
     assert PR.version("script", ["bolt", "maya"]) != v                       # registry excerpt is in the hash
-    text = PR.render("plan", ageBand="6-9", topic="light", episodeNumber=2, objectives=[], entry={}, canon={})
+    text = PR.render("plan", ageBand="6-9", topic="light", episodeNumber=2, objectives=[], entry={}, mustInclude=[], avoid=[], canon={})
     assert "6-9" in text
     with pytest.raises(KeyError, match="unfilled"):
         PR.render("plan", ageBand="6-9")

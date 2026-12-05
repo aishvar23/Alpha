@@ -48,7 +48,7 @@ live:                          # A8: settings that only matter for paid calls (r
     critique: 6000
     revise: 12000
   research:
-    maxSearches: 8
+    maxSearches: 6
     maxFetches: 8
     maxContentTokens: 6000     # per fetched page (web_fetch max_content_tokens)
     excludeDomains: [bbc.co.uk, bbc.com]   # Anthropic's crawler may not access these (API 400 at the 2026-12-05 run)
