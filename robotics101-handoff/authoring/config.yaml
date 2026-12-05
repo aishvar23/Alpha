@@ -31,7 +31,7 @@ budget:
 live:                          # A8: settings that only matter for paid calls (record/live); never in a fixture key
   effort:                      # output_config.effort per stage (adaptive thinking is always on; it bills as output)
     plan: medium
-    research: low
+    research: medium
     extract: medium
     outline: medium
     script: medium
@@ -51,6 +51,7 @@ live:                          # A8: settings that only matter for paid calls (r
     maxSearches: 6
     maxFetches: 6
     maxContentTokens: 6000     # per fetched page (web_fetch max_content_tokens)
+    excludeDomains: [bbc.co.uk, bbc.com]   # Anthropic's crawler may not access these (API 400 at the 2026-12-05 run)
     searchResultTokens: 6000   # worst-case tokens one search/fetch adds to the context (budget estimate only)
 ageBandDefault: "6-9"
 readingLevel:                  # §4.4

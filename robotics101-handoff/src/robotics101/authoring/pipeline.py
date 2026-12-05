@@ -123,7 +123,8 @@ def with_schema(msgs: list[dict], sch: dict) -> list[dict]:
 
 def research_tools(allow: dict, live: dict) -> list[dict]:
     """Server-side web tools for live research, restricted to the allowlisted (counting) domains and capped by use."""
-    doms = sorted(d for d, v in allow["domains"].items() if not v.get("neverCounts"))
+    skip = set(live["research"].get("excludeDomains") or [])
+    doms = sorted(d for d, v in allow["domains"].items() if not v.get("neverCounts") and d not in skip)
     doms = [d for d in doms if not any(d.endswith("." + o) for o in doms)]      # a parent domain covers its subdomains
     r = live["research"]
     return [{"type": "web_search_20250305", "name": "web_search", "max_uses": r["maxSearches"],
@@ -460,7 +461,8 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
     # 3 extract → facts.extracted.json ; 4 verify → facts.json
     extracted = call("extract", "extract", "research", _msgs(
         "extract", sources=[{**{k: s[k] for k in ("sourceId", "url", "title", "publisher")}, "text": texts[s["sourceId"]]}
-                            for s in sources], concepts=cur["concepts"]), {"contract": "facts"})
+                            for s in sources], concepts=cur["concepts"],
+        questions=cur.get("researchQuestions") or []), {"contract": "facts"})
     if extracted.get("lineClaims"):
         raise AuthoringError("extract", "line↔claim mapping belongs to the script stage, not extract")
     arts["facts.extracted.json"] = write_artifact(run_dir / "facts.extracted.json", extracted, "facts")

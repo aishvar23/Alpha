@@ -189,7 +189,7 @@ def _stage_reply(outputs, golden_pages):
         assert stage, f"the live run asked for a stage beyond R1: {text[:60]!r}"
         extra = []
         if stage == "research":
-            assert kw["tools"] and kw["output_config"]["effort"] == "low"
+            assert kw["tools"] and kw["output_config"]["effort"] == "medium"
             extra = [Blk(type="web_fetch_tool_result", content=SimpleNamespace(
                 type="web_fetch_result", url=u, retrieved_at="2026-12-05T10:00:00Z",
                 content=SimpleNamespace(title="t", source=SimpleNamespace(type="text", data=t))))
