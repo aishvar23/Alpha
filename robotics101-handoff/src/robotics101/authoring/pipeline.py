@@ -182,6 +182,25 @@ def normalize_scene(scene: dict) -> tuple[dict, list[str]]:
     return sc, notes
 
 
+BIND_DEFERRED_GATES = ("layout", "engagement.visual_change")
+
+
+def defer_visual_gates(report: dict, spec: dict) -> dict:
+    """Before the bind stage, a scene whose template has no default shots (``cartoon_concept``) has no visuals yet: its
+    explain lines cannot sit in an illustration shot and it has no visual events. The writer cannot fix that (the binder
+    adds the kit shots), so those two gates are non-blocking here and enforced, blocking, by the final gates after
+    bind."""
+    from robotics101.cartoon.episode import DEFAULT_SHOTS
+    if all(sc.get("template") in DEFAULT_SHOTS for sc in spec.get("scenes", [])):
+        return report
+    for g in report["gates"]:
+        if g["id"] in BIND_DEFERRED_GATES and not g["ok"] and g["blocking"]:
+            g["blocking"] = False
+            g["message"] = "deferred until the bind stage adds kit shots: " + g["message"]
+    report["status"] = "pass" if all(g["ok"] or not g["blocking"] for g in report["gates"]) else "fail"
+    return report
+
+
 def normalize_backgrounds(scenes: list[dict]) -> list[str]:
     """In place: a section that names the same background theme as the section before it gets ``"auto"`` instead
     (the expander then picks a theme that differs from its neighbours) — the writer's theme choice is cosmetic and the
@@ -798,7 +817,8 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
 
     # 7 gates + critique (2 samples) → revise, ≤ revise_rounds rounds
     def gates_for(sp, lc, **kw):
-        return run_gates(sp, facts=merge_line_claims(facts, lc), outline=outline, age_band=req["ageBand"], **kw)
+        g = run_gates(sp, facts=merge_line_claims(facts, lc), outline=outline, age_band=req["ageBand"], **kw)
+        return defer_visual_gates(g, sp) if kw.get("bindings") is None else g
 
     changed: list[str] = []
     critique = None
@@ -909,4 +929,4 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
 
 __all__ = ["AuthoringError", "Fetcher", "RunResult", "apply_bindings", "bind_candidates", "binding_problems",
            "build_header", "canon_excerpt", "citable_claims", "editorial_notes", "merge_critiques",
-           "normalize_backgrounds", "normalize_scene", "rubric_gates", "run", "run_id_for"]
+           "defer_visual_gates", "normalize_backgrounds", "normalize_scene", "rubric_gates", "run", "run_id_for"]

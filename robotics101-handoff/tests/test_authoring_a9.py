@@ -165,3 +165,20 @@ def test_gesture_a_speaker_cannot_perform_is_dropped_valid_ones_kept():
         {"type": "line", "speaker": "bolt", "text": "Hi", "action": bad},
         {"type": "line", "speaker": "bolt", "text": "Yo", "action": good}]})
     assert "action" not in sc["beats"][0] and sc["beats"][1]["action"] == good and len(notes) == 1
+
+
+def test_layout_and_visual_change_are_deferred_to_bind_only_for_shotless_templates():
+    from robotics101.authoring.pipeline import defer_visual_gates
+
+    def report():
+        return {"status": "fail", "gates": [
+            {"id": "layout", "ok": False, "blocking": True, "message": "m"},
+            {"id": "engagement.visual_change", "ok": False, "blocking": True, "message": "m"},
+            {"id": "facts.claims", "ok": False, "blocking": True, "message": "m"}]}
+    d = defer_visual_gates(report(), _concept_spec())
+    by = {g["id"]: g for g in d["gates"]}
+    assert not by["layout"]["blocking"] and by["layout"]["message"].startswith("deferred")
+    assert not by["engagement.visual_change"]["blocking"] and by["facts.claims"]["blocking"]
+    assert d["status"] == "fail"                                         # facts.claims still blocks
+    gold = json.loads(GOLDEN.read_text(encoding="utf-8"))               # all templates have default shots
+    assert defer_visual_gates(report(), gold)["gates"] == report()["gates"]
