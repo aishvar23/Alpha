@@ -48,7 +48,7 @@ live:                          # A8: settings that only matter for paid calls (r
     outline: 12000
     script: 8000
     bind: 8000
-    critique: 6000
+    critique: 12000
     revise: 20000              # whole scenes + medium thinking: 12000 hit max_tokens on ep-002 (A9); >~21k needs streaming
   research:
     maxSearches: 6
