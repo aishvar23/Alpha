@@ -312,7 +312,8 @@ class AnthropicProvider(LLMProvider):
         text, pages = [], {}
         for step in range(self.MAX_CONTINUATIONS + 1):
             try:
-                r = self._client.messages.create(**kw)
+                with self._client.messages.stream(**kw) as stream:      # streaming: long writer calls outlive a plain request
+                    r = stream.get_final_message()
             except Exception as e:                # noqa: BLE001 - SDK errors: nothing billed unless a step ran
                 raise ProviderCallError(f"{type(e).__name__}: {str(e)[:300]}", dict(use)) from None
             u = r.usage

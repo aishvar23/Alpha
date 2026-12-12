@@ -128,3 +128,28 @@ def test_bare_pause_gets_one_second():
     from robotics101.authoring.pipeline import normalize_scene
     sc, notes = normalize_scene({"sceneId": "s", "beats": [{"type": "pause"}, {"type": "pause", "seconds": 0.5}]})
     assert [b["seconds"] for b in sc["beats"]] == [1.0, 0.5] and len(notes) == 1
+
+
+def test_live_provider_streams_instead_of_one_long_request(monkeypatch):
+    """Long writer calls (revise) must use the streaming API: a plain request is cut off after ~7 minutes."""
+    import types
+    from robotics101.authoring import llm as L
+    calls = []
+
+    class Stream:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def get_final_message(self):
+            usage = types.SimpleNamespace(input_tokens=5, output_tokens=7, server_tool_use=None)
+            return types.SimpleNamespace(content=[types.SimpleNamespace(type="text", text="{}")], usage=usage,
+                                         stop_reason="end_turn")
+
+    class Messages:
+        def stream(self, **kw): calls.append(kw); return Stream()
+        def create(self, **kw): raise AssertionError("non-streaming create must not be used")
+
+    prov = L.AnthropicProvider.__new__(L.AnthropicProvider)
+    prov._client = types.SimpleNamespace(messages=Messages())
+    out = prov._raw("k", "revise", "m", [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}],
+                    {}, 100)
+    assert out["output"] == "{}" and out["usage"]["outputTokens"] == 7 and calls[0]["max_tokens"] == 100
