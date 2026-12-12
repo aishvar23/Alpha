@@ -407,6 +407,32 @@
         "hook"
       ]
     },
+    "cartoon_concept": {
+      "cannotShow": [
+        "template default shots",
+        "topic-specific staging"
+      ],
+      "defaultShots": false,
+      "needs": [
+        "a concept card or a short framing line",
+        "teaching visuals come from kit shots (binder) or are reported as visual gaps"
+      ],
+      "params": {
+        "diagram": "none or a kit primitive name (main diagram hint)",
+        "layout": "dialogue|diagram|split (default dialogue)",
+        "props": "up to 4 of box, lamp, flag, marker, stopwatch",
+        "values": "{name: number | [numbers]} for $name kit params"
+      },
+      "shows": [
+        "cast",
+        "concept_card",
+        "kit_shots"
+      ],
+      "stagingDeferred": true,
+      "teaches": [
+        "any concept"
+      ]
+    },
     "cartoon_obstacle_rematch": {
       "cannotShow": [
         "top_down",

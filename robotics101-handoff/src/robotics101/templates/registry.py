@@ -188,6 +188,34 @@ def _cartoon_recap_chant(p: dict[str, Any]) -> list[str]:
     return _check_keys(p, {"question"}) + _non_empty_string(p, "question")
 
 
+CONCEPT_LAYOUTS = ("dialogue", "diagram", "split")
+CONCEPT_DIAGRAMS = ("none", "labeled_parts", "flow", "beam", "meter", "steps", "compare", "track_map")
+CONCEPT_PROPS = ("box", "lamp", "flag", "marker", "stopwatch")
+
+
+def _cartoon_concept(p: dict[str, Any]) -> list[str]:
+    """Topic-agnostic concept scene (A9): the cast on a plain set; all teaching visuals are data (kit shots added by
+    the binder, ``values`` for ``$name`` params). Every key is optional; unknown keys are rejected."""
+    errors = _check_keys(p, set(), {"layout", "diagram", "props", "values"})
+    if "layout" in p and p["layout"] not in CONCEPT_LAYOUTS:
+        errors.append(f"'layout' must be one of {list(CONCEPT_LAYOUTS)}, got {p['layout']!r}")
+    if "diagram" in p and p["diagram"] not in CONCEPT_DIAGRAMS:
+        errors.append(f"'diagram' must be one of {list(CONCEPT_DIAGRAMS)}, got {p['diagram']!r}")
+    if "props" in p:
+        pr = p["props"]
+        if not isinstance(pr, list) or len(pr) > 4 or len(set(map(str, pr))) != len(pr) or \
+                any(x not in CONCEPT_PROPS for x in pr):
+            errors.append(f"'props' must be a list of up to 4 distinct items from {list(CONCEPT_PROPS)}")
+    if "values" in p:
+        v = p["values"]
+        ok_key = lambda k: isinstance(k, str) and k[:1].isalpha() and k.replace("_", "").isalnum()   # noqa: E731
+        ok_val = lambda x: _is_number(x) or (isinstance(x, list) and 1 <= len(x) <= 12  # noqa: E731
+                                              and all(_is_number(y) for y in x))
+        if not isinstance(v, dict) or not all(ok_key(k) and ok_val(x) for k, x in v.items()):
+            errors.append("'values' must map names to numbers or lists of 1..12 numbers")
+    return errors
+
+
 def _cartoon_character_intro(p: dict[str, Any]) -> list[str]:
     errors = _check_keys(p, {"characters"})
     cs = p.get("characters")
@@ -219,6 +247,8 @@ _TEMPLATES = [
     TemplateSpec("cartoon", "cartoon_character_intro", "Generated cast intro: name + personality beat each",
                  _cartoon_character_intro),
     TemplateSpec("cartoon", "cartoon_recap_chant", "Sense-think-act chant + closing question", _cartoon_recap_chant),
+    TemplateSpec("cartoon", "cartoon_concept", "Topic-agnostic concept scene: cast on a plain set, kit shots as data "
+                 "(staging deferred: not renderable yet)", _cartoon_concept),
     TemplateSpec(
         "blender",
         "mobile_robot_avoidance",

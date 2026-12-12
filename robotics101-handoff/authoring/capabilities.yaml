@@ -53,6 +53,13 @@ templates:
     needs: ["chant_beat music cue", "one quiz question taught earlier"]
     params: {question: "quiz question (exactly as on the card)"}
     cannotShow: [new concepts]
+  cartoon_concept:
+    teaches: [any concept]
+    shows: [cast, concept_card, kit_shots]
+    needs: ["a concept card or a short framing line", "teaching visuals come from kit shots (binder) or are reported as visual gaps"]
+    params: {layout: "dialogue|diagram|split (default dialogue)", diagram: "none or a kit primitive name (main diagram hint)", props: "up to 4 of box, lamp, flag, marker, stopwatch", values: "{name: number | [numbers]} for $name kit params"}
+    cannotShow: [template default shots, topic-specific staging]
+    stagingDeferred: true
   cartoon_character_intro:
     teaches: [cast_intro]
     shows: [nameplate, cast]

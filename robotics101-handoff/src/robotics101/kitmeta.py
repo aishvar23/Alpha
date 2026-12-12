@@ -199,9 +199,17 @@ def cue_problems(primitive: str, cues: dict, beats: list[dict]) -> list[str]:
     return out
 
 
+def param_namespace(scene_params: dict) -> dict:
+    """What ``$name`` kit params resolve against: the scene parameters, plus the entries of a ``values`` map
+    (``cartoon_concept``'s data-only numbers). Its future staging must resolve through this same helper."""
+    vals = scene_params.get("values") if isinstance(scene_params, dict) else None
+    return {**vals, **scene_params} if isinstance(vals, dict) else dict(scene_params or {})
+
+
 def kit_problems(kit: dict, scene_params: dict, beats: list[dict]) -> list[str]:
     """Everything ``_check_cartoon`` checks for a shot's ``kit`` object."""
     prim, params = kit.get("primitive"), kit.get("params") or {}
+    scene_params = param_namespace(scene_params)
     missing = [r for r in param_refs(params) if r not in scene_params]
     out = [f"${ref} does not resolve to a scene parameter" for ref in missing]
     if not missing:                                   # numbers/lists given as "$name" are checked after resolving
@@ -212,4 +220,4 @@ def kit_problems(kit: dict, scene_params: dict, beats: list[dict]) -> list[str]:
 
 
 __all__ = ["BODIES", "CUE_KEYS", "ICONS", "KIT_CONTRACTS", "LABEL_MAX", "PRIMITIVE_NAMES", "cue_problems",
-           "kit_param_problems", "kit_problems", "param_refs", "resolve", "schema", "semantic_problems"]
+           "kit_param_problems", "kit_problems", "param_namespace", "param_refs", "resolve", "schema", "semantic_problems"]

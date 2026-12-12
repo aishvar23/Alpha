@@ -161,10 +161,29 @@ def _schema_version(path: Path) -> str | None:
         return None
 
 
+def _refuse_unstaged(episode: Path) -> int | None:
+    """Render preflight (A9): a scene whose template has no renderer staging (``stagingDeferred`` cards such as
+    ``cartoon_concept``) stops the render loudly BEFORE any voice/TTS work — never a silent fallback."""
+    try:
+        spec = json.loads(Path(episode).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None                                  # the normal validation path reports unreadable specs
+    from robotics101.authoring.catalog import unstaged_templates
+    missing = unstaged_templates(spec)
+    if missing:
+        print(f"error: cannot render: template(s) {', '.join(map(str, missing))} have no renderer staging yet "
+              "(stagingDeferred) — build the staging first; nothing was voiced or rendered", file=sys.stderr)
+        return EXIT_INPUT
+    return None
+
+
 def _cmd_render_cartoon_episode(args: argparse.Namespace) -> int:
     from robotics101.cartoon.pipeline import CartoonPipelineError, render_cartoon_episode
     from robotics101.media import MediaError
     from robotics101.voice import VoiceError
+    refused = _refuse_unstaged(args.episode)
+    if refused is not None:
+        return refused
 
     if getattr(args, "scene", None) or getattr(args, "preview", False):
         return _cmd_render_scene_previews(args)
@@ -191,6 +210,9 @@ def _cmd_render_scene_previews(args: argparse.Namespace) -> int:
     from robotics101.cartoon.preview import PreviewError, render_scene_previews
     from robotics101.media import MediaError
     from robotics101.voice import VoiceError
+    refused = _refuse_unstaged(args.episode)
+    if refused is not None:
+        return refused
     if not (args.scene and args.preview):
         print("error: single-scene rendering needs both --scene <id> and --preview", file=sys.stderr)
         return EXIT_INPUT
@@ -463,6 +485,9 @@ def _cmd_motion_test(args: argparse.Namespace) -> int:
 
 def _cmd_render_cartoon(args: argparse.Namespace) -> int:
     from robotics101.cartoon.scenes import render_cartoon_scenes
+    refused = _refuse_unstaged(args.episode)
+    if refused is not None:
+        return refused
 
     if not (args.voice_dir / "timing.json").is_file():
         print(f"error: {args.voice_dir}/timing.json missing — run `robotics101 voice` first", file=sys.stderr)

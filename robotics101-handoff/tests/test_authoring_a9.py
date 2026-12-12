@@ -1,0 +1,111 @@
+"""A9: topic-agnostic ``cartoon_concept`` template (staging deferred), render preflight, ep-001 locks untouched."""
+
+from __future__ import annotations
+
+import copy
+import json
+
+import pytest
+
+from robotics101.authoring import ROOT
+from robotics101.templates.registry import get_template
+
+GOLDEN = ROOT / "tests" / "golden" / "authoring" / "robots_sense_think_act" / "episode.source.json"
+
+
+def _concept_spec(params=None) -> dict:
+    spec = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    sc = spec["scenes"][3]
+    sc["template"] = "cartoon_concept"
+    sc["parameters"] = params if params is not None else {"layout": "diagram", "diagram": "beam",
+                                                            "values": copy.deepcopy(sc["parameters"])}
+    return spec
+
+
+def test_cartoon_concept_params_are_optional_typed_and_closed():
+    v = get_template("cartoon", "cartoon_concept").validate_params
+    assert v({}) == []
+    assert v({"layout": "split", "diagram": "compare", "props": ["box", "lamp"], "values": {"d": 2, "xs": [1, 0.5]}}) == []
+    assert v({"layout": "wide"}) and v({"diagram": "graph"}) and v({"props": ["tree"]})
+    assert v({"props": ["box"] * 2}) and v({"props": ["box", "lamp", "flag", "marker", "stopwatch"]})
+    assert v({"values": {"d": "two"}}) and v({"values": [1]}) and v({"values": {"d": []}})
+    assert v({"rangeMeters": 2}) == ["unknown parameter 'rangeMeters'"]
+
+
+def test_cartoon_concept_validates_and_dollar_params_resolve_from_values():
+    from robotics101.validation import validate_episode
+    rep = validate_episode(_concept_spec())
+    assert rep.ok, [e.message for e in rep.errors]
+    bad = _concept_spec({"layout": "diagram"})                 # $rangeMeters etc. now resolve nowhere
+    assert any("does not resolve" in e.message for e in validate_episode(bad).errors)
+
+
+def test_card_is_staging_deferred_and_catalogue_is_consistent():
+    from robotics101.authoring import catalog as C
+    assert C.card_problems() == []
+    assert "cartoon_concept" in C.staging_deferred() and "cartoon_concept" in C.build_catalog()["templates"]
+    assert C.unstaged_templates(_concept_spec()) == ["cartoon_concept"]
+    assert C.unstaged_templates(json.loads(GOLDEN.read_text())) == []
+
+
+def test_render_fails_loudly_before_any_voice_work(tmp_path, capsys):
+    from robotics101 import cli
+    p = tmp_path / "spec.json"
+    p.write_text(json.dumps(_concept_spec()), encoding="utf-8")
+    out = tmp_path / "bundle"
+    rc = cli.main(["render", str(p), "--out", str(out), "--tts", "fixture"])
+    err = capsys.readouterr().err
+    assert rc != 0 and "cartoon_concept" in err and "no renderer staging" in err
+    assert not out.exists() or not any(out.rglob("*.wav"))          # nothing voiced, nothing rendered
+
+
+def test_renderer_itself_has_no_silent_fallback(tmp_path):
+    from robotics101.cartoon.scenes import STAGING, build_scene
+    assert "cartoon_concept" not in STAGING
+    with pytest.raises(KeyError, match="cartoon_concept"):
+        build_scene({"template": "cartoon_concept", "parameters": {}},
+                    {"sceneId": "scene-x", "beats": [], "scene_duration_s": 1.0}, tmp_path)
+
+
+def test_renderer_code_hash_still_matches_every_ep001_scene_lock():
+    from robotics101.cartoon.approvals import code_sha256
+    locks = json.loads((ROOT / "approvals" / "ep-001" / "scene_approvals.json").read_text())["scenes"]
+    assert len(locks) == 9 and {r["codeSha256"] for r in locks.values()} == {code_sha256()}
+
+
+def test_normalize_scene_is_deterministic_and_meaning_preserving():
+    from robotics101.authoring.pipeline import normalize_scene
+    raw = {"sceneId": "scene-002", "template": "cartoon_concept", "schemaVersion": "1.3", "background": "lab_bench",
+           "beats": [{"type": "music", "id": "sting_up"}, {"type": "line", "speaker": "maya", "text": "Hi", "id": "x"},
+                     {"type": "music", "cue": "calm", "id": "y"}]}
+    sc, notes = normalize_scene(raw)
+    assert sc["background"] == {"theme": "lab_bench"} and "schemaVersion" not in sc and len(notes) == 3
+    assert sc["beats"][0] == {"type": "music", "cue": "sting_up"} and sc["beats"][1]["id"] == "x"
+    assert sc["beats"][2] == {"type": "music", "cue": "calm", "id": "y"}            # never clobbers a real cue
+    assert raw["background"] == "lab_bench"                                           # input untouched
+    assert normalize_scene({**sc})[1] == [] and normalize_scene({"sceneId": "s", "background": "auto"})[1] == []
+
+
+def test_writer_schema_forbids_null_templates_and_visual_beats():
+    import jsonschema
+    from robotics101.authoring.pipeline import revise_schema, script_schema
+    item = script_schema()["properties"]["scene"]
+    ok = {"sceneId": "s", "template": "cartoon_concept", "beats": [{"type": "line"}]}
+    jsonschema.validate(ok, item)
+    for bad in ({**ok, "template": None}, {**ok, "beats": [{"type": "visual", "kit": {}}]}):
+        with pytest.raises(jsonschema.ValidationError):
+            jsonschema.validate(bad, item)
+    assert revise_schema()["properties"]["scenes"]["items"] == item
+
+
+def test_editorial_notes_come_from_the_approved_review(tmp_path):
+    from robotics101.authoring.pipeline import editorial_notes
+    assert editorial_notes(tmp_path) == "none"
+    rv = tmp_path / "review"
+    rv.mkdir()
+    (rv / "R1.approval.json").write_text(json.dumps({"decision": "approved", "notes": "drop the 1 mm figure"}))
+    (rv / "R1.edits.json").write_text(json.dumps({"edits": [{"id": "a", "from": "x", "to": "y", "why": "z"}]}))
+    assert editorial_notes(tmp_path) == {"approvalNotes": "drop the 1 mm figure",
+                                         "edits": [{"from": "x", "to": "y", "why": "z"}]}
+    (rv / "R1.approval.json").write_text(json.dumps({"decision": "changes_requested", "notes": "no"}))
+    assert "approvalNotes" not in editorial_notes(tmp_path)

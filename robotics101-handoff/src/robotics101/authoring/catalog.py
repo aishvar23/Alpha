@@ -67,7 +67,7 @@ def card_problems(card_doc: dict | None = None) -> list[str]:
             out.append(f"{key}: card {n!r} has no implementation in code")
     from robotics101.cartoon.scenes import STAGING
     for n in (c.get("templates") or {}):
-        if n not in STAGING:
+        if n not in STAGING and not (c["templates"][n] or {}).get("stagingDeferred"):
             out.append(f"templates: {n!r} has a card but no staging function")
         card = c["templates"][n] or {}
         for f in ("teaches", "shows", "needs", "params", "cannotShow"):
@@ -78,6 +78,19 @@ def card_problems(card_doc: dict | None = None) -> list[str]:
             if f not in (card or {}):
                 out.append(f"kit: {n!r} card misses {f!r}")
     return out
+
+
+def staging_deferred(card_doc: dict | None = None) -> set[str]:
+    """Templates whose card says ``stagingDeferred: true``: valid in a spec (authoring/R2), not renderable yet."""
+    c = card_doc or cards()
+    return {n for n, card in (c.get("templates") or {}).items() if (card or {}).get("stagingDeferred")}
+
+
+def unstaged_templates(spec: dict) -> list[str]:
+    """Cartoon scene templates in ``spec`` that the renderer has no staging for (render preflight; no silent fallback)."""
+    from robotics101.cartoon.scenes import STAGING
+    return sorted({s.get("template") for s in spec.get("scenes") or []
+                   if s.get("engine") == "cartoon" and s.get("template") not in STAGING})
 
 
 def build_catalog(card_doc: dict | None = None) -> dict:
@@ -108,4 +121,4 @@ def entries(cat: dict | None = None) -> list[dict]:
     return out
 
 
-__all__ = ["CARDS", "build_catalog", "card_problems", "cards", "code_icons", "code_inventory", "entries"]
+__all__ = ["CARDS", "build_catalog", "card_problems", "cards", "code_icons", "code_inventory", "entries", "staging_deferred", "unstaged_templates"]
