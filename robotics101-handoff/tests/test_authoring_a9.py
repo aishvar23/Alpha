@@ -191,3 +191,11 @@ def test_invented_chant_flag_is_dropped():
     from robotics101.authoring.pipeline import normalize_scene
     sc, notes = normalize_scene({"sceneId": "s", "beats": [{"type": "line", "speaker": "maya", "text": "Sense!", "chant": True}]})
     assert "chant" not in sc["beats"][0] and len(notes) == 1
+
+
+def test_revise_without_returned_mapping_keeps_the_scenes_claims():
+    from robotics101.authoring.pipeline import merge_revised_line_claims as m
+    old = [{"sceneId": "a", "beat": 1, "claimIds": ["c-01"]}, {"sceneId": "b", "beat": 2, "claimIds": ["c-02"]}]
+    assert m(old, None) == old and m(old, []) == old
+    new = [{"sceneId": "a", "beat": 1, "claimIds": ["c-03"]}]
+    assert m(old, new) == [old[1], new[0]]

@@ -235,3 +235,5 @@ library decision for the owner (new host template vs. closest-template host + ga
   `{theme}`, stray scene `schemaVersion` dropped, music `id` → `cue`, bare pause → 1 s, a section repeating the previous
   section's theme → `"auto"`.
 - A resumed run never rewrites the approved `review/R1.json`. `maxOutputTokens.revise` 12000 → 20000 (12000 hit max_tokens; above ~21k the SDK demands streaming).
+
+- **Status (Dec 12, 2026):** R2 not yet produced for ep-002 — recorded replays reach the 3-round revise cap with `facts.claims` (unmapped teaching lines) and `engagement.monologue` still failing. Next step: a fresh live revise round (≈$0.3–0.5) from the cached drafts; needs the owner's go-ahead for the spend. A revise that returns no line mappings keeps the scene's old mapping (`merge_revised_line_claims`).

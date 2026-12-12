@@ -185,6 +185,16 @@ def normalize_scene(scene: dict) -> tuple[dict, list[str]]:
     return sc, notes
 
 
+def merge_revised_line_claims(old: list[dict], returned: list[dict] | None) -> list[dict]:
+    """Claim mapping after a revise: a scene's mapping is replaced only when the reviser RETURNED mappings for that scene.
+    A revised scene whose mapping was not returned keeps its old one (dropping it would silently unmap every teaching
+    line of the scene — the gates then flag them, the writer re-derives them at cost)."""
+    if returned is None:
+        return list(old)
+    touched = {x["sceneId"] for x in returned}
+    return [x for x in old if x["sceneId"] not in touched] + list(returned)
+
+
 BIND_DEFERRED_GATES = ("layout", "engagement.visual_change")
 
 
@@ -862,9 +872,7 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
             normalized += notes
             spec["scenes"][ids.index(sc["sceneId"])] = sc
         normalized += normalize_backgrounds(spec["scenes"])
-        if rev.get("lineClaims") is not None:
-            touched = {x["sceneId"] for x in rev["lineClaims"]} | {s["sceneId"] for s in rev["scenes"]}
-            line_claims = [x for x in line_claims if x["sceneId"] not in touched] + list(rev["lineClaims"])
+        line_claims = merge_revised_line_claims(line_claims, rev.get("lineClaims"))
         changed = list(rev["changed"])
         _write_json(run_dir / "revisions" / f"round-{rnd + 1}.json", {"findings": findings, "gateErrors": gate_errors,
                                                                        "changed": changed})
@@ -931,5 +939,5 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
 
 
 __all__ = ["AuthoringError", "Fetcher", "RunResult", "apply_bindings", "bind_candidates", "binding_problems",
-           "build_header", "canon_excerpt", "citable_claims", "editorial_notes", "merge_critiques",
+           "build_header", "canon_excerpt", "citable_claims", "editorial_notes", "merge_critiques", "merge_revised_line_claims",
            "defer_visual_gates", "normalize_backgrounds", "normalize_scene", "rubric_gates", "run", "run_id_for"]

@@ -36,7 +36,16 @@ class FakeClient:
 
     def __init__(self, replies):
         self.replies, self.requests = replies, []
-        self.messages = SimpleNamespace(create=self._create)
+        self.messages = SimpleNamespace(stream=self._stream)          # the live provider streams (A9)
+
+    def _stream(self, **kw):
+        client = self
+
+        class _Ctx:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def get_final_message(self): return client._create(**kw)
+        return _Ctx()
 
     def _create(self, **kw):
         self.requests.append(kw)
