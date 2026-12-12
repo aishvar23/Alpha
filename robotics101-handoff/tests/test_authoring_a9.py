@@ -244,3 +244,38 @@ def test_revised_scene_inherits_the_scene_level_fields_it_omitted():
     assert old["parameters"] == {"x": 1}                                              # inherited by copy
     full = dict(old, template="t3")
     assert inh(old, full) == (full, []) and inh(None, full) == (full, [])
+
+
+def test_r1_editorial_decisions_reach_the_critique_prompt(tmp_path, monkeypatch):
+    """The critic must see the owner's R1 notes/edits (they supersede the outline), like the writer and reviser do."""
+    import yaml
+    from robotics101.authoring import handwritten_ep001 as H
+    from robotics101.authoring import pipeline as PL
+    from robotics101.authoring import prompts as P
+    from robotics101.authoring.llm import MissingFixture
+    from robotics101.authoring.review import approval_path, packet, packet_sha256
+    from robotics101.authoring.schemas import write_artifact
+    allow = yaml.safe_load(H.ALLOWLIST.read_text())
+    r1 = PL.run(H.REQUEST, out_root=tmp_path / "o", fixture_dir=H.FIXTURE_DIR, allowlist=allow, stop_after="R1")
+    assert PL.editorial_notes(r1.run_dir) == "none"
+    write_artifact(approval_path(r1.run_dir, "R1"), {
+        "point": "R1", "approvedSha256": packet_sha256(packet(r1.run_dir, "R1")), "reviewer": "test-owner",
+        "decision": "approved", "timestamp": "t", "notes": "Drop the surfaces lesson; say 'precisely' without a figure."},
+        "review_approval")
+    (r1.run_dir / "review" / "R1.edits.json").write_text(json.dumps({"edits": [{"id": "e1", "what": "removed lesson X"}]}))
+    seen = []
+    real = P.render
+
+    def spy(pid, **v):
+        seen.append((pid, v))
+        if pid in ("script", "revise"):                       # keep the recorded script/revise keys; only critique sees the notes
+            v = {**v, "editorial": "none"}
+        return real(pid, **v)
+    monkeypatch.setattr(PL.P, "render", spy)
+    with pytest.raises(MissingFixture):                       # the recorded critique fixture was keyed without the notes
+        PL.run(H.REQUEST, out_root=tmp_path / "x", fixture_dir=H.FIXTURE_DIR, allowlist=allow, resume_from=r1.run_dir)
+    crit = [v for pid, v in seen if pid == "critique"]
+    assert crit and crit[0]["editorial"]["approvalNotes"].startswith("Drop the surfaces lesson")
+    assert crit[0]["editorial"]["edits"] == [{"what": "removed lesson X"}]
+    text = real("critique", rubric={}, facts={}, cast={}, episode={}, editorial=crit[0]["editorial"])
+    assert "removed lesson X" in text and "never flag" in text

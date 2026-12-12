@@ -1,6 +1,6 @@
 {
-  "key": "9048f0628769e3776b5e609e38064cefab4ee221788013e27cbeb51949b9189e",
-  "model": "claude-opus-5-5",
+  "key": "0c32d2bc164a793c67e0d1550a48620536212af42ee5ddec8cb94bbb53cd3dbf",
+  "model": "claude-sonnet-5-5",
   "output": {
     "findings": [
       {
@@ -20,27 +20,27 @@
       "accuracy": {
         "evidence": "Perfect! Your sensor can find things as far away as you like.",
         "reason": "scene-004 overstates the sensor range and then contradicts itself when Nib flies out of range",
-        "score": 2
+        "score": 3
       },
       "age_fit": {
         "evidence": "Phew. Don't scare me like that, buddy!",
         "reason": "short lines, concrete examples, no scary moments",
-        "score": 4
+        "score": 5
       },
       "character_voice": {
         "evidence": "Ping! Nib is 1.2 meters away!",
         "reason": "Bolt is eager and wrong first; Maya teaches; Nib only beeps",
-        "score": 5
+        "score": 4
       },
       "clarity": {
         "evidence": "The sound bounces off things and comes back.",
         "reason": "one idea per scene, each explained once with a picture",
-        "score": 4
+        "score": 5
       },
       "engagement": {
         "evidence": "Sense, think, act!",
         "reason": "the boxes hook pays off in the rematch; the recap chant invites joining in",
-        "score": 4
+        "score": 5
       },
       "fun": {
         "evidence": "So I'm basically a bat. A bat with wheels!",

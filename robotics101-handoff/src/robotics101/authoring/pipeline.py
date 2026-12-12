@@ -893,7 +893,7 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
             samples = []
             for role in ("critic", "critic_second"):
                 s = call("critique", "critique", role, _msgs(
-                    "critique", rubric=cfg["rubric"], facts=merge_line_claims(facts, line_claims),
+                    "critique", rubric=cfg["rubric"], editorial=editorial, facts=merge_line_claims(facts, line_claims),
                     cast=P.registry_excerpt(cast), episode=spec), critic_schema())
                 samples.append((roles[role], s))
             critique = merge_critiques(samples, rnd + 1, changed)
