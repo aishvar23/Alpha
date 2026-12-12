@@ -185,14 +185,62 @@ def normalize_scene(scene: dict) -> tuple[dict, list[str]]:
     return sc, notes
 
 
-def merge_revised_line_claims(old: list[dict], returned: list[dict] | None) -> list[dict]:
-    """Claim mapping after a revise: a scene's mapping is replaced only when the reviser RETURNED mappings for that scene.
-    A revised scene whose mapping was not returned keeps its old one (dropping it would silently unmap every teaching
-    line of the scene — the gates then flag them, the writer re-derives them at cost)."""
-    if returned is None:
-        return list(old)
-    touched = {x["sceneId"] for x in returned}
-    return [x for x in old if x["sceneId"] not in touched] + list(returned)
+def inherit_scene_fields(old: dict | None, revised: dict) -> tuple[dict, list[str]]:
+    """The reviser returns whole scenes but may omit scene-level fields it did not touch (title, sequence, engine,
+    parameters, concepts …). A revised scene inherits every top-level field it left out from the scene it replaces —
+    never a schema failure or a silently dropped parameter set. Returns (scene, notes)."""
+    if not old:
+        return revised, []
+    missing = [k for k in old if k not in revised]
+    if not missing:
+        return revised, []
+    return {**{k: copy.deepcopy(old[k]) for k in missing}, **revised}, [
+        f"{revised.get('sceneId')}: reviser omitted {', '.join(missing)} -> inherited from the scene it replaced"]
+
+
+def merge_revised_line_claims(old: list[dict], returned: list[dict] | None, old_scenes: dict | None = None,
+                             new_scenes: dict | None = None) -> list[dict]:
+    """Claim mapping after a revise. Two things must hold (a bug in either silently unmaps teaching lines):
+    1. Beats can be inserted/removed/re-ordered in a revised scene, so an OLD mapping follows its line to the NEW beat
+       index (`old_scenes`/`new_scenes` map sceneId → scene): first by the same line text (n-th occurrence); a line that
+       was reworded IN PLACE (same index, still a line) keeps its mapping; anything else is dropped and the gates flag it.
+    2. What the reviser RETURNS is a per-beat override, never a replacement of the scene's whole mapping: the reviser
+       typically returns only the lines it (re)mapped, and the scene's other lines keep their mapping."""
+    def texts(sc):
+        return [b.get("text") if b.get("type") == "line" else None for b in sc.get("beats", [])]
+    carried: dict[tuple[str, int], dict] = {}
+    by_scene: dict[str, list[dict]] = {}
+    for x in old:
+        by_scene.setdefault(x["sceneId"], []).append(x)
+    for sid, items in by_scene.items():
+        if not (old_scenes and new_scenes and sid in old_scenes and sid in new_scenes):
+            carried.update({(sid, x["beat"]): dict(x) for x in items})
+            continue
+        to, tn = texts(old_scenes[sid]), texts(new_scenes[sid])
+        if to == tn:
+            carried.update({(sid, x["beat"]): dict(x) for x in items})
+            continue
+        placed: set[int] = set()
+        loose = []
+        for x in items:
+            beat = x["beat"]
+            if beat >= len(to) or to[beat] is None:
+                continue
+            nth = sum(1 for t in to[:beat] if t == to[beat])
+            hits = [i for i, t in enumerate(tn) if t == to[beat]]
+            if nth < len(hits):
+                carried[(sid, hits[nth])] = {**x, "beat": hits[nth]}
+                placed.add(hits[nth])
+            else:
+                loose.append(x)
+        for x in loose:                                                  # reworded in place keeps its mapping
+            i = x["beat"]
+            if i < len(tn) and tn[i] is not None and i not in placed:
+                carried[(sid, i)] = dict(x)
+                placed.add(i)
+    for x in returned or []:
+        carried[(x["sceneId"], x["beat"])] = dict(x)
+    return list(carried.values())
 
 
 BIND_DEFERRED_GATES = ("layout", "engagement.visual_change")
@@ -865,14 +913,18 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
         rev = call("revise", "revise", "writer", _msgs(
             "revise", findings=findings, gateErrors=gate_errors, catalog=cat, editorial=editorial, episode=spec), revise_schema())
         ids = [s["sceneId"] for s in spec["scenes"]]
+        scenes_before = copy.deepcopy({s["sceneId"]: s for s in spec["scenes"]})
         for sc in rev["scenes"]:
             if sc["sceneId"] not in ids:
                 raise AuthoringError("revise", f"revised an unknown scene {sc['sceneId']!r}")
             sc, notes = normalize_scene(sc)
             normalized += notes
+            sc, notes = inherit_scene_fields(scenes_before[sc["sceneId"]], sc)
+            normalized += notes
             spec["scenes"][ids.index(sc["sceneId"])] = sc
         normalized += normalize_backgrounds(spec["scenes"])
-        line_claims = merge_revised_line_claims(line_claims, rev.get("lineClaims"))
+        line_claims = merge_revised_line_claims(line_claims, rev.get("lineClaims"), scenes_before,
+                                                {s["sceneId"]: s for s in spec["scenes"]})
         changed = list(rev["changed"])
         _write_json(run_dir / "revisions" / f"round-{rnd + 1}.json", {"findings": findings, "gateErrors": gate_errors,
                                                                        "changed": changed})
@@ -939,5 +991,5 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
 
 
 __all__ = ["AuthoringError", "Fetcher", "RunResult", "apply_bindings", "bind_candidates", "binding_problems",
-           "build_header", "canon_excerpt", "citable_claims", "editorial_notes", "merge_critiques", "merge_revised_line_claims",
+           "build_header", "canon_excerpt", "citable_claims", "editorial_notes", "merge_critiques", "merge_revised_line_claims", "inherit_scene_fields",
            "defer_visual_gates", "normalize_backgrounds", "normalize_scene", "rubric_gates", "run", "run_id_for"]

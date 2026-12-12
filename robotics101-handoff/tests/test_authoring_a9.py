@@ -198,4 +198,49 @@ def test_revise_without_returned_mapping_keeps_the_scenes_claims():
     old = [{"sceneId": "a", "beat": 1, "claimIds": ["c-01"]}, {"sceneId": "b", "beat": 2, "claimIds": ["c-02"]}]
     assert m(old, None) == old and m(old, []) == old
     new = [{"sceneId": "a", "beat": 1, "claimIds": ["c-03"]}]
-    assert m(old, new) == [old[1], new[0]]
+    assert sorted(m(old, new), key=lambda x: x["sceneId"]) == [new[0], old[1]]       # a returned entry overrides per beat
+
+
+def _scene(sid, *texts):
+    return {"sceneId": sid, "beats": [{"type": "line", "speaker": "maya", "text": t, "explain": True} if t else
+                                      {"type": "sfx", "id": "boing"} for t in texts]}
+
+
+def test_revise_partial_mapping_is_a_per_beat_override_and_follows_inserted_beats():
+    """Regression (ep-002 R2): the reviser returned mappings for only 1–6 lines of a scene (and inserted beats that shift
+    indices); the old merge replaced the scene's whole mapping, unmapping 29 teaching lines."""
+    from robotics101.authoring.pipeline import merge_revised_line_claims as m
+    old_sc = {"a": _scene("a", "One.", "Two.", None, "Three."), "b": _scene("b", "Bee.")}
+    old = [{"sceneId": "a", "beat": 0, "claimIds": ["c-01"]}, {"sceneId": "a", "beat": 1, "claimIds": ["c-02"]},
+           {"sceneId": "a", "beat": 3, "claimIds": ["c-03"]}, {"sceneId": "b", "beat": 0, "claimIds": ["c-09"]}]
+    new_sc = {"a": _scene("a", "One.", None, "Two.", None, "Three.", "Four."), "b": old_sc["b"]}   # sfx inserted, a line added
+    got = m(old, [{"sceneId": "a", "beat": 5, "claimIds": ["c-04"]}], old_sc, new_sc)
+    by = {(x["sceneId"], x["beat"]): x["claimIds"] for x in got}
+    assert by == {("a", 0): ["c-01"], ("a", 2): ["c-02"], ("a", 4): ["c-03"], ("a", 5): ["c-04"], ("b", 0): ["c-09"]}
+
+
+def test_revise_reworded_line_keeps_its_mapping_in_place_but_not_when_it_also_moved():
+    from robotics101.authoring.pipeline import merge_revised_line_claims as m
+    old = [{"sceneId": "a", "beat": 0, "claimIds": ["c-01"]}, {"sceneId": "a", "beat": 1, "claimIds": ["c-02"]}]
+    old_sc = {"a": _scene("a", "One.", "Two.")}
+    in_place = {"a": _scene("a", "One.", "Two, reworded.")}
+    assert m(old, None, old_sc, in_place) == old
+    moved = {"a": _scene("a", None, "One.", "Two, reworded.")}                # reworded AND shifted: cannot be followed
+    assert m(old, None, old_sc, moved) == [{"sceneId": "a", "beat": 1, "claimIds": ["c-01"]}]
+    dup_old, dup_new = {"a": _scene("a", "Same.", "Same.")}, {"a": _scene("a", None, "Same.", "Same.")}
+    dm = [{"sceneId": "a", "beat": 0, "claimIds": ["c-01"]}, {"sceneId": "a", "beat": 1, "claimIds": ["c-02"]}]
+    assert {x["beat"]: x["claimIds"] for x in m(dm, None, dup_old, dup_new)} == {1: ["c-01"], 2: ["c-02"]}
+
+
+def test_revised_scene_inherits_the_scene_level_fields_it_omitted():
+    """Regression (ep-002 R2): the reviser returned scene-003/004 with only sceneId/template/background/beats."""
+    from robotics101.authoring.pipeline import inherit_scene_fields as inh
+    old = {"sceneId": "a", "title": "T", "sequence": 2, "engine": "cartoon", "parameters": {"x": 1}, "concepts": [{"id": "k"}],
+           "template": "t", "beats": [{"type": "pause"}]}
+    new, notes = inh(old, {"sceneId": "a", "template": "t2", "beats": []})
+    assert new["title"] == "T" and new["sequence"] == 2 and new["parameters"] == {"x": 1} and new["template"] == "t2"
+    assert new["beats"] == [] and len(notes) == 1 and "title" in notes[0]
+    new["parameters"]["x"] = 9
+    assert old["parameters"] == {"x": 1}                                              # inherited by copy
+    full = dict(old, template="t3")
+    assert inh(old, full) == (full, []) and inh(None, full) == (full, [])
