@@ -215,3 +215,23 @@ revise calls, $1.0409) stopped at the format gate: the writer set `template: nul
 rejects (`template` must be a registered string), and every registered template is a bespoke ep-001 staging (sound ping, robot
 checkup, servo, …) with its own default shots — there is no generic host for a new "light sensor" concept scene. That is a template
 library decision for the owner (new host template vs. closest-template host + gap), not something to paper over in code.
+
+### A9b — `cartoon_concept` (staging deferred) + R2 script retry
+
+- **`cartoon_concept`** (engine `cartoon`): topic-agnostic concept scene. Optional, closed params — `layout`
+  (`dialogue|diagram|split`), `diagram` (`none` or a kit primitive), `props` (≤ 4 distinct of `box, lamp, flag, marker,
+  stopwatch`), `values` (name → number or list of 1–12 numbers). Kit `$name` params resolve against the scene parameters
+  plus `parameters.values` (`kitmeta.param_namespace`; the future staging must resolve through the same helper).
+- Its capability card has `stagingDeferred: true`: `card_problems()` skips the STAGING check for it; `catalog.staging_deferred()`
+  / `unstaged_templates(spec)` list such templates. `cartoon/` is untouched (`code_sha256()` still `bfb824c8…`, ep-001
+  locks valid). **Rendering fails loudly**: `render`, `render-scenes` and `render-cartoon` refuse a spec with an unstaged
+  template before any voice/TTS work (`_refuse_unstaged`, exit `EXIT_INPUT`), and `build_scene` itself raises `KeyError`
+  (no silent fallback) — tests in `tests/test_authoring_a9.py`.
+- Writer: `script.md` v2 / `revise.md` v3 — template always a catalogue name, background `"auto"` or `{theme}`, no
+  scene `schemaVersion`, beats only line/sfx/action/pause/music (writer schema enforces template string + beat types), a
+  citable-claims list with "cite only what the line says", and the owner's binding R1 decisions
+  (`review/R1.approval.json` notes + `review/R1.edits.json`, `"none"` when absent). Revise also sees the catalogue.
+- Deterministic normalisation of written/revised scenes (recorded as `normalized` in `run.json`): bare background theme →
+  `{theme}`, stray scene `schemaVersion` dropped, music `id` → `cue`, bare pause → 1 s, a section repeating the previous
+  section's theme → `"auto"`.
+- A resumed run never rewrites the approved `review/R1.json`. `maxOutputTokens.revise` 12000 → 20000 (12000 hit max_tokens; above ~21k the SDK demands streaming).
