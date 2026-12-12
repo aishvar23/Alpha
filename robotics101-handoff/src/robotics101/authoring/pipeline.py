@@ -149,8 +149,16 @@ def _scene_item_schema() -> dict:
             "type": {"type": "string", "enum": list(BEAT_TYPES)}}}}}}
 
 
+def _character_registry():
+    from robotics101.characters import RegistryError, load_registry
+    try:
+        return load_registry()
+    except RegistryError:
+        return None
+
+
 def normalize_scene(scene: dict) -> tuple[dict, list[str]]:
-    """Deterministic, meaning-preserving clean-ups of a written scene: a bare background theme becomes ``{theme}``, a bare pause gets one second,
+    """Deterministic, meaning-preserving clean-ups of a written scene: a bare background theme becomes ``{theme}``, a bare pause gets one second, a line gesture its speaker cannot perform is dropped (cosmetic),
     a stray scene-level ``schemaVersion`` is dropped, a music beat's ``id`` becomes ``cue``. Returns (scene, notes)."""
     sc, notes = json.loads(json.dumps(scene)), []
     bg = sc.get("background")
@@ -160,7 +168,11 @@ def normalize_scene(scene: dict) -> tuple[dict, list[str]]:
     if "schemaVersion" in sc:
         sc.pop("schemaVersion")
         notes.append(f"{sc.get('sceneId')}: dropped scene-level schemaVersion")
+    reg = _character_registry()
     for i, b in enumerate(sc.get("beats") or []):
+        ch = reg.get(b.get("speaker")) if reg is not None and isinstance(b, dict) and b.get("type") == "line" else None
+        if ch is not None and b.get("action") and not ch.allows_action(b["action"]):
+            notes.append(f"{sc.get('sceneId')}: beat {i} gesture {b.pop('action')!r} is not an action of {b['speaker']} -> dropped")
         if isinstance(b, dict) and b.get("type") == "pause" and "seconds" not in b:
             b["seconds"] = PAUSE_DEFAULT_S
             notes.append(f"{sc.get('sceneId')}: beat {i} pause given seconds {PAUSE_DEFAULT_S}")

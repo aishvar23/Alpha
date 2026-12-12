@@ -153,3 +153,15 @@ def test_live_provider_streams_instead_of_one_long_request(monkeypatch):
     out = prov._raw("k", "revise", "m", [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}],
                     {}, 100)
     assert out["output"] == "{}" and out["usage"]["outputTokens"] == 7 and calls[0]["max_tokens"] == 100
+
+
+def test_gesture_a_speaker_cannot_perform_is_dropped_valid_ones_kept():
+    from robotics101.authoring.pipeline import normalize_scene
+    from robotics101.characters import load_registry
+    reg = load_registry()
+    bad = next(a for a in ("point", "cheer", "wave", "flip") if not reg.get("bolt").allows_action(a))
+    good = sorted(reg.get("bolt").actions)[0]
+    sc, notes = normalize_scene({"sceneId": "s", "beats": [
+        {"type": "line", "speaker": "bolt", "text": "Hi", "action": bad},
+        {"type": "line", "speaker": "bolt", "text": "Yo", "action": good}]})
+    assert "action" not in sc["beats"][0] and sc["beats"][1]["action"] == good and len(notes) == 1
