@@ -109,3 +109,16 @@ def test_editorial_notes_come_from_the_approved_review(tmp_path):
                                          "edits": [{"from": "x", "to": "y", "why": "z"}]}
     (rv / "R1.approval.json").write_text(json.dumps({"decision": "changes_requested", "notes": "no"}))
     assert "approvalNotes" not in editorial_notes(tmp_path)
+
+
+def test_repeated_section_theme_becomes_auto_and_validates():
+    from robotics101.authoring.pipeline import normalize_backgrounds
+    from robotics101.validation import validate_episode
+    spec = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    for sc in spec["scenes"][2:4]:
+        sc["background"] = {"theme": "lab_bench"}
+    assert any("same background theme" in e.message for e in validate_episode(spec).errors)
+    notes = normalize_backgrounds(spec["scenes"])
+    assert len(notes) == 1 and spec["scenes"][3]["background"] == "auto"
+    assert spec["scenes"][2]["background"] == {"theme": "lab_bench"}
+    assert validate_episode(spec).ok and normalize_backgrounds(spec["scenes"]) == []

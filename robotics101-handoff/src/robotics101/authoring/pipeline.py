@@ -166,6 +166,24 @@ def normalize_scene(scene: dict) -> tuple[dict, list[str]]:
     return sc, notes
 
 
+def normalize_backgrounds(scenes: list[dict]) -> list[str]:
+    """In place: a section that names the same background theme as the section before it gets ``"auto"`` instead
+    (the expander then picks a theme that differs from its neighbours) — the writer's theme choice is cosmetic and the
+    'adjacent sections differ' rule is mechanical, so this never needs a paid revise round."""
+    from robotics101.cartoon.episode import _authored, sections
+    notes, prev = [], None
+    for grp in sections(scenes):
+        named = sorted({t for t, _ in map(_authored, grp) if t})
+        theme = named[0] if len(named) == 1 else None
+        if theme and theme == prev:
+            for sc in grp:
+                sc["background"] = "auto"
+            notes.append(f"{grp[0].get('sceneId')}: background {theme!r} repeats the previous section's -> 'auto'")
+            theme = None
+        prev = theme
+    return notes
+
+
 def editorial_notes(run_dir: Path) -> dict | str:
     """The owner's binding R1 decisions (approval notes + structured edits) for the writer, or ``"none"``."""
     rv = Path(run_dir) / "review"
@@ -759,6 +777,7 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
     header = build_header(req, cur, facts, line_claims)
     for c in facts["claims"]:
         c.pop("_url", None)
+    normalized += normalize_backgrounds(scenes)
     spec = {**header, "scenes": scenes}
 
     # 7 gates + critique (2 samples) → revise, ≤ revise_rounds rounds
@@ -803,6 +822,7 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
             sc, notes = normalize_scene(sc)
             normalized += notes
             spec["scenes"][ids.index(sc["sceneId"])] = sc
+        normalized += normalize_backgrounds(spec["scenes"])
         if rev.get("lineClaims") is not None:
             touched = {x["sceneId"] for x in rev["lineClaims"]} | {s["sceneId"] for s in rev["scenes"]}
             line_claims = [x for x in line_claims if x["sceneId"] not in touched] + list(rev["lineClaims"])
@@ -873,4 +893,4 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
 
 __all__ = ["AuthoringError", "Fetcher", "RunResult", "apply_bindings", "bind_candidates", "binding_problems",
            "build_header", "canon_excerpt", "citable_claims", "editorial_notes", "merge_critiques",
-           "normalize_scene", "rubric_gates", "run", "run_id_for"]
+           "normalize_backgrounds", "normalize_scene", "rubric_gates", "run", "run_id_for"]
