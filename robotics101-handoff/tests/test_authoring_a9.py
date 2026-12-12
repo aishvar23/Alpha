@@ -122,3 +122,9 @@ def test_repeated_section_theme_becomes_auto_and_validates():
     assert len(notes) == 1 and spec["scenes"][3]["background"] == "auto"
     assert spec["scenes"][2]["background"] == {"theme": "lab_bench"}
     assert validate_episode(spec).ok and normalize_backgrounds(spec["scenes"]) == []
+
+
+def test_bare_pause_gets_one_second():
+    from robotics101.authoring.pipeline import normalize_scene
+    sc, notes = normalize_scene({"sceneId": "s", "beats": [{"type": "pause"}, {"type": "pause", "seconds": 0.5}]})
+    assert [b["seconds"] for b in sc["beats"]] == [1.0, 0.5] and len(notes) == 1

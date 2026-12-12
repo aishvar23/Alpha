@@ -137,6 +137,7 @@ def load_extra_pages(fixture_dir: Path) -> dict:
 
 
 BEAT_TYPES = ("line", "sfx", "action", "pause", "music")
+PAUSE_DEFAULT_S = 1.0                              # a bare {"type": "pause"} is a one-second beat
 
 
 def _scene_item_schema() -> dict:
@@ -149,7 +150,7 @@ def _scene_item_schema() -> dict:
 
 
 def normalize_scene(scene: dict) -> tuple[dict, list[str]]:
-    """Deterministic, meaning-preserving clean-ups of a written scene: a bare background theme becomes ``{theme}``,
+    """Deterministic, meaning-preserving clean-ups of a written scene: a bare background theme becomes ``{theme}``, a bare pause gets one second,
     a stray scene-level ``schemaVersion`` is dropped, a music beat's ``id`` becomes ``cue``. Returns (scene, notes)."""
     sc, notes = json.loads(json.dumps(scene)), []
     bg = sc.get("background")
@@ -160,6 +161,9 @@ def normalize_scene(scene: dict) -> tuple[dict, list[str]]:
         sc.pop("schemaVersion")
         notes.append(f"{sc.get('sceneId')}: dropped scene-level schemaVersion")
     for i, b in enumerate(sc.get("beats") or []):
+        if isinstance(b, dict) and b.get("type") == "pause" and "seconds" not in b:
+            b["seconds"] = PAUSE_DEFAULT_S
+            notes.append(f"{sc.get('sceneId')}: beat {i} pause given seconds {PAUSE_DEFAULT_S}")
         if isinstance(b, dict) and b.get("type") == "music" and "cue" not in b and "id" in b:
             b["cue"] = b.pop("id")
             notes.append(f"{sc.get('sceneId')}: beat {i} music id -> cue")
@@ -814,7 +818,7 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
             raise AuthoringError("critique", f"rubric not met after {rnd} revise round(s)",
                                  [f"{f['severity']}: {f['message']}" for f in findings])
         rev = call("revise", "revise", "writer", _msgs(
-            "revise", findings=findings, gateErrors=gate_errors, editorial=editorial, episode=spec), revise_schema())
+            "revise", findings=findings, gateErrors=gate_errors, catalog=cat, editorial=editorial, episode=spec), revise_schema())
         ids = [s["sceneId"] for s in spec["scenes"]]
         for sc in rev["scenes"]:
             if sc["sceneId"] not in ids:
