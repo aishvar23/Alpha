@@ -1,4 +1,4 @@
-version: 2
+version: 3
 Write scene {{sceneId}} of the EpisodeSpec (schema 1.3, JSON only) from its outline beats {{beats}}.
 Voices from the registry: {{cast}}. Bolt <= 35 % of lines, voices the misconception first; Maya owns verified
 teaching lines (<= 2 sentences); Nib never speaks (sfx nib_beep/nib_whistle + actions only). Every teaching line is
@@ -14,3 +14,6 @@ line says; never cite a claim for wording or figures the line does not contain. 
 beat text does not support.
 Owner editorial decisions from the approved review (binding, they override claim kid texts and outline tags):
 {{editorial}}. Never reintroduce wording, figures or lessons an edit removed.
+A recap chant is NOT a flag: put a `music` beat with cue `chant_beat`, then three consecutive one-word `line` beats
+(one word each, e.g. "Sense!", "Think!", "Act!") whose words are taught vocabulary or concept-title words. Line beats
+take only the schema's fields (type, speaker, text, emotion, action, target, explain) — never invent fields like `chant`.

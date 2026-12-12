@@ -173,6 +173,9 @@ def normalize_scene(scene: dict) -> tuple[dict, list[str]]:
         ch = reg.get(b.get("speaker")) if reg is not None and isinstance(b, dict) and b.get("type") == "line" else None
         if ch is not None and b.get("action") and not ch.allows_action(b["action"]):
             notes.append(f"{sc.get('sceneId')}: beat {i} gesture {b.pop('action')!r} is not an action of {b['speaker']} -> dropped")
+        if isinstance(b, dict) and "chant" in b:                     # not a beat field: the chant is a cue + one-word lines
+            b.pop("chant")
+            notes.append(f"{sc.get('sceneId')}: beat {i} dropped invented field 'chant'")
         if isinstance(b, dict) and b.get("type") == "pause" and "seconds" not in b:
             b["seconds"] = PAUSE_DEFAULT_S
             notes.append(f"{sc.get('sceneId')}: beat {i} pause given seconds {PAUSE_DEFAULT_S}")

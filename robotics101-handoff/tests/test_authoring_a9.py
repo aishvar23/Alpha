@@ -180,5 +180,14 @@ def test_layout_and_visual_change_are_deferred_to_bind_only_for_shotless_templat
     assert not by["layout"]["blocking"] and by["layout"]["message"].startswith("deferred")
     assert not by["engagement.visual_change"]["blocking"] and by["facts.claims"]["blocking"]
     assert d["status"] == "fail"                                         # facts.claims still blocks
-    gold = json.loads(GOLDEN.read_text(encoding="utf-8"))               # all templates have default shots
+    from robotics101.cartoon.episode import DEFAULT_SHOTS
+    gold = json.loads(GOLDEN.read_text(encoding="utf-8"))               # only default-shot templates: untouched
+    gold["scenes"] = [sc for sc in gold["scenes"] if sc["template"] in DEFAULT_SHOTS]
+    assert gold["scenes"]
     assert defer_visual_gates(report(), gold)["gates"] == report()["gates"]
+
+
+def test_invented_chant_flag_is_dropped():
+    from robotics101.authoring.pipeline import normalize_scene
+    sc, notes = normalize_scene({"sceneId": "s", "beats": [{"type": "line", "speaker": "maya", "text": "Sense!", "chant": True}]})
+    assert "chant" not in sc["beats"][0] and len(notes) == 1
