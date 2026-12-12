@@ -136,9 +136,60 @@ def load_extra_pages(fixture_dir: Path) -> dict:
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
 
 
+BEAT_TYPES = ("line", "sfx", "action", "pause", "music")
+
+
+def _scene_item_schema() -> dict:
+    """Loose scene shape for the writer (the full EpisodeSpec schema is a gate): a real template name and beat types
+    the spec allows — never ``null`` templates or visual/kit beats (kit visuals are shots, added by the binder)."""
+    return {"type": "object", "required": ["sceneId", "template", "beats"], "properties": {
+        "sceneId": {"type": "string"}, "template": {"type": "string", "minLength": 3},
+        "beats": {"type": "array", "items": {"type": "object", "required": ["type"], "properties": {
+            "type": {"type": "string", "enum": list(BEAT_TYPES)}}}}}}
+
+
+def normalize_scene(scene: dict) -> tuple[dict, list[str]]:
+    """Deterministic, meaning-preserving clean-ups of a written scene: a bare background theme becomes ``{theme}``,
+    a stray scene-level ``schemaVersion`` is dropped, a music beat's ``id`` becomes ``cue``. Returns (scene, notes)."""
+    sc, notes = json.loads(json.dumps(scene)), []
+    bg = sc.get("background")
+    if isinstance(bg, str) and bg != "auto":
+        sc["background"] = {"theme": bg}
+        notes.append(f"{sc.get('sceneId')}: background {bg!r} -> {{theme: {bg!r}}}")
+    if "schemaVersion" in sc:
+        sc.pop("schemaVersion")
+        notes.append(f"{sc.get('sceneId')}: dropped scene-level schemaVersion")
+    for i, b in enumerate(sc.get("beats") or []):
+        if isinstance(b, dict) and b.get("type") == "music" and "cue" not in b and "id" in b:
+            b["cue"] = b.pop("id")
+            notes.append(f"{sc.get('sceneId')}: beat {i} music id -> cue")
+    return sc, notes
+
+
+def editorial_notes(run_dir: Path) -> dict | str:
+    """The owner's binding R1 decisions (approval notes + structured edits) for the writer, or ``"none"``."""
+    rv = Path(run_dir) / "review"
+    out = {}
+    ap = rv / "R1.approval.json"
+    if ap.is_file():
+        a = json.loads(ap.read_text(encoding="utf-8"))
+        if a.get("decision") == "approved" and a.get("notes"):
+            out["approvalNotes"] = a["notes"]
+    ed = rv / "R1.edits.json"
+    if ed.is_file():
+        out["edits"] = [{k: v for k, v in e.items() if k != "id"} for e in json.loads(ed.read_text(encoding="utf-8"))
+                        .get("edits", [])]
+    return out or "none"
+
+
+def citable_claims(facts: dict) -> list[dict]:
+    return [{"claimId": c["claimId"], "status": c["status"], "kidText": c.get("kidText") or c.get("text", "")}
+            for c in facts.get("claims", []) if c.get("status") != "contradicted"]
+
+
 def script_schema() -> dict:
     return {"type": "object", "additionalProperties": False, "required": ["scene", "lineClaims"], "properties": {
-        "scene": {"type": "object", "required": ["sceneId", "template", "beats"]},
+        "scene": _scene_item_schema(),
         "lineClaims": {"type": "array", "items": {
             "type": "object", "additionalProperties": False, "required": ["beat", "claimIds"],
             "properties": {"beat": {"type": "integer", "minimum": 0},
@@ -158,7 +209,7 @@ def critic_schema() -> dict:
 
 def revise_schema() -> dict:
     return {"type": "object", "additionalProperties": False, "required": ["scenes", "changed"], "properties": {
-        "scenes": {"type": "array", "items": {"type": "object", "required": ["sceneId", "template", "beats"]}},
+        "scenes": {"type": "array", "items": _scene_item_schema()},
         "lineClaims": _items("facts", "lineClaims"),
         "changed": {"type": "array", "items": {"type": "string"}}}}
 
@@ -690,14 +741,18 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
     golden = next(s for s in json.loads(GOLDEN_SPEC.read_text(encoding="utf-8"))["scenes"]
                   if s["sceneId"] == GOLDEN_SCENE)
     cat = build_catalog()
-    scenes, line_claims = [], []
+    editorial = editorial_notes(run_dir)
+    claims_for_writer = citable_claims(facts)
+    scenes, line_claims, normalized = [], [], []
     for os_ in outline["scenes"]:
         out = call("script", "script", "writer", _msgs(
-            "script", sceneId=os_["sceneId"], beats=os_, cast=P.registry_excerpt(cast), catalog=cat, golden=golden),
-            script_schema())
+            "script", sceneId=os_["sceneId"], beats=os_, cast=P.registry_excerpt(cast), catalog=cat, golden=golden,
+            claims=claims_for_writer, editorial=editorial), script_schema())
         if out["scene"]["sceneId"] != os_["sceneId"]:
             raise AuthoringError("script", f"asked for {os_['sceneId']}, got {out['scene']['sceneId']!r}")
-        scenes.append(out["scene"])
+        sc, notes = normalize_scene(out["scene"])
+        normalized += notes
+        scenes.append(sc)
         line_claims += [{"sceneId": os_["sceneId"], **lc} for lc in out["lineClaims"]]
     for c in facts["claims"]:                  # header sources: first supporting source of each verified claim
         c["_url"] = next((s["url"] for sup in c["support"] for s in sources if s["sourceId"] == sup["sourceId"]), "")
@@ -740,11 +795,13 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
             raise AuthoringError("critique", f"rubric not met after {rnd} revise round(s)",
                                  [f"{f['severity']}: {f['message']}" for f in findings])
         rev = call("revise", "revise", "writer", _msgs(
-            "revise", findings=findings, gateErrors=gate_errors, episode=spec), revise_schema())
+            "revise", findings=findings, gateErrors=gate_errors, editorial=editorial, episode=spec), revise_schema())
         ids = [s["sceneId"] for s in spec["scenes"]]
         for sc in rev["scenes"]:
             if sc["sceneId"] not in ids:
                 raise AuthoringError("revise", f"revised an unknown scene {sc['sceneId']!r}")
+            sc, notes = normalize_scene(sc)
+            normalized += notes
             spec["scenes"][ids.index(sc["sceneId"])] = sc
         if rev.get("lineClaims") is not None:
             touched = {x["sceneId"] for x in rev["lineClaims"]} | {s["sceneId"] for s in rev["scenes"]}
@@ -792,7 +849,11 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
     # 10 the spec, the R2 view and the R2 packet (never approved here)
     arts[SPEC_FILE] = _write_json(run_dir / SPEC_FILE, final)
     (run_dir / "screenplay.md").write_text(screenplay(final, gaps), encoding="utf-8")
-    r1 = write_packet(run_dir, "R1")
+    if resume_from is not None:                  # the owner approved THIS R1 packet: never rewrite it after approval
+        from robotics101.authoring.schemas import sha256_file
+        r1 = (run_dir / "review" / "R1.json", sha256_file(run_dir / "review" / "R1.json"))
+    else:
+        r1 = write_packet(run_dir, "R1")
     r2 = write_packet(run_dir, "R2")
     summary = {"runId": rid, "episodeId": episode_id, "mode": mode, "provider": provider.name,
                "calls": len(trace.records), "usd": trace.usd, "reviseRounds": rounds,
@@ -800,6 +861,8 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
                "claims": claim_counts,
                "artifacts": {k: arts[k] for k in sorted(arts)},
                "resumedFromApprovedR1": resume_from is not None,
+               **({"normalized": normalized} if normalized else {}),
+               **({"editorial": "review/R1.approval.json + review/R1.edits.json"} if editorial != "none" else {}),
                "review": {"R1": {"packet": "review/R1.json", "packetSha256": r1[1],
                                  "status": "approved (owner)" if resume_from is not None else "awaiting owner"},
                           "R2": {"packet": "review/R2.json", "packetSha256": r2[1], "status": "awaiting owner"}}}
@@ -809,4 +872,5 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
 
 
 __all__ = ["AuthoringError", "Fetcher", "RunResult", "apply_bindings", "bind_candidates", "binding_problems",
-           "build_header", "canon_excerpt", "merge_critiques", "rubric_gates", "run", "run_id_for"]
+           "build_header", "canon_excerpt", "citable_claims", "editorial_notes", "merge_critiques",
+           "normalize_scene", "rubric_gates", "run", "run_id_for"]
