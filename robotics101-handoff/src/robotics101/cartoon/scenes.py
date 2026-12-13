@@ -669,15 +669,30 @@ def stage_obstacle_rematch(sc: Scene, robotcam: dict | None = None) -> None:
     maya = Performer("maya", x=-5.7, facing=1, scale=SCALES["maya"])
     nib = Performer("nib", x=-3.4, y=4.6, facing=1, scale=SCALES["nib"], airborne=True)
     sc.perf = {"maya": maya, "bolt": bolt, "nib": nib}
-    drive_line = next(b for b in sc.lines("bolt") if b.get("action") == "drive")
-    stop_line = next(b for b in sc.lines("bolt") if b.get("action") == "stop")
+    drive_line = next((b for b in sc.lines("bolt") if b.get("action") == "drive"), None)
+    stop_line = next((b for b in sc.lines("bolt") if b.get("action") == "stop"), None)
+    # A9 authored episodes: the drive / stop can be Bolt action beats ("drive", then "stop" or "skid") instead of
+    # line actions; the stop line is then Bolt's first line after the stop beat (the robot-cam ends with it)
+    bolt_do = lambda *names: next((b for b in sc.beats if b["type"] == "action" and b.get("who") == "bolt"   # noqa: E731
+                                   and b["do"].split(":")[0] in names), None)
+    drive_beat = None if drive_line else bolt_do("drive")
+    if drive_line is None and drive_beat is None:
+        raise ValueError(f"{sc.sid}: obstacle rematch needs a Bolt 'drive' (line action or action beat)")
+    drive_t = drive_line["start_s"] + 0.6 if drive_line else drive_beat["start_s"]
+    stop_beat = None
+    if stop_line is None:
+        stop_beat = next((b for b in sc.beats if b["type"] == "action" and b.get("who") == "bolt"
+                          and b["do"].split(":")[0] in ("stop", "skid") and b["start_s"] > drive_t), None)
+        if stop_beat is None:
+            raise ValueError(f"{sc.sid}: obstacle rematch needs a Bolt 'stop' line or a 'stop'/'skid' beat after the drive")
+        stop_line = next((b for b in sc.lines("bolt") if b["start_s"] >= stop_beat["start_s"]), stop_beat)
     ping = sc.beat("action", "do", "ping")
-    stop_t = ping["end_s"] if ping else stop_line["start_s"]
-    a = plan_approach(drive_line["start_s"] + 0.6, stop_t, d0, thr,
+    stop_t = ping["end_s"] if ping else (stop_beat["start_s"] if stop_beat else stop_line["start_s"])
+    a = plan_approach(drive_t, stop_t, d0, thr,
                       stop_at=robotcam.get("stop_reading") if robotcam else None)   # same number as the robot-cam
     assert_no_collision(a)
     sc.facts.update(thresholdMeters=thr, stopReading=a.reading(a.stop_t), stopDistance=a.stop_d, approach=a)
-    bolt.face(drive_line["start_s"], 1)
+    bolt.face(drive_line["start_s"] if drive_line else drive_t, 1)
     # drive as a dense keyframe list so Bolt's x follows the kinematics exactly
     n = max(2, int((a.stop_t - a.t0) * 10))
     for k in range(n):
@@ -686,8 +701,12 @@ def stage_obstacle_rematch(sc: Scene, robotcam: dict | None = None) -> None:
     bolt.act(a.t0, a.stop_t, "drive").act(a.stop_t, a.stop_t + 0.5, "stop").feel(a.stop_t, "surprised")
     turn, resume = sc.beat("action", "do", "turn"), sc.beat("action", "do", "resume")
     stop_x = face - a.stop_d * METER - BOLT_FRONT * s
-    bolt.act(turn["start_s"], turn["end_s"], "turn")
-    bolt.move(resume["start_s"], resume["end_s"] + 0.8, x=stop_x - 2.4).act(resume["start_s"], resume["end_s"], "resume")
+    if turn:                                   # A9: an authored rematch may end at the stop (no turn / resume)
+        bolt.act(turn["start_s"], turn["end_s"], "turn")
+    if resume:
+        bolt.move(resume["start_s"], resume["end_s"] + 0.8, x=stop_x - 2.4).act(resume["start_s"], resume["end_s"], "resume")
+    hud_end = (resume["end_s"] if resume else stop_line["end_s"]) + 1.5
+    turned_at = min([b for b in (turn and turn["end_s"], resume and resume["start_s"]) if b] or [float("inf")])
     spin_line = next((b for b in sc.lines("bolt") if b.get("action") == "spin"), None)
     bonk = sc.beat("sfx", "id", "bonk")
     if spin_line and bonk:                                   # victory spin drifts backwards into the boxes: BONK
@@ -704,9 +723,9 @@ def stage_obstacle_rematch(sc: Scene, robotcam: dict | None = None) -> None:
     keep_out(sc, "ruler-labels", labels)
 
     def hud(t, m):
-        if t < a.t0 - 0.3 or t > resume["end_s"] + 1.5:
+        if t < a.t0 - 0.3 or t > hud_end:
             return []
-        turned = t >= min(turn["end_s"], resume["start_s"])     # facing away: the sensor sees open floor
+        turned = t >= turned_at                                 # facing away: the sensor sees open floor
         return [PR.readout(hud_lines(a.reading(t), thr, turned), PR.P(4.3, 2.75))]
     sc.screen.append(hud)
 
@@ -733,7 +752,7 @@ def stage_recap_chant(sc: Scene) -> None:
     sc.perf = {"maya": maya, "bolt": bolt, "nib": nib}
     sc.set_variant = "default"
     chants = [("SENSE", "#4CC9F0"), ("THINK", "#FFD166"), ("ACT", "#06D6A0")]
-    lines = sc.lines()[:3]
+    lines = chant_lines(sc, [w for w, _ in chants])
     for (word, color), b, x in zip(chants, lines, (-4.7, 0.0, 4.7)):
         dur = 2.9 - (b["start_s"] - lines[0]["start_s"])
         # M05.8: shrink (not shift) into the safe area so the chant word never drops onto Maya's face
@@ -742,7 +761,9 @@ def stage_recap_chant(sc: Scene) -> None:
     q = sc.params.get("question", "")
     sc.facts["question"] = q
     q_line = next((b for b in sc.lines("maya") if q and q.split()[0] in b["text"] and "question" in b["text"]), None)
-    outro = sc.beat("music", "cue", "outro")
+    if q_line is None and q:                   # A9: an authored quiz line quotes the question ("Quiz time! <q>")
+        q_line = next((b for b in sc.lines("maya") if q.strip().rstrip("?").casefold() in b["text"].casefold()), None)
+    outro = sc.beat("music", "cue", "outro") or {"start_s": recap_card_time(sc)}
     if q_line:
         sc.top_busy.append((q_line["start_s"], outro["start_s"]))
         sc.screen.append(lambda t, m: [fit_in_frame(PR.card("Quiz time!", q, _u(t, q_line["start_s"], q_line["start_s"] + 0.6),
@@ -757,6 +778,25 @@ def stage_recap_chant(sc: Scene) -> None:
                         if "nib" in m and dance["start_s"] <= t < dance["end_s"] + 0.6 else [])
     sc.top_busy.append((outro["start_s"], sc.duration))
     stage_card(sc, outro["start_s"], subtitle="See you next time!", hold=True)
+
+
+def chant_lines(sc: Scene, words: list[str]) -> list[dict]:
+    """The three chant lines: the first run of consecutive lines that open with the chant words (A9: an authored recap
+    may recap before chanting); the scene's first three lines when there is no such run (ep-001)."""
+    ls = sc.lines()
+    norm = lambda b: re.sub(r"[^a-z]", "", (b.get("text") or "").split()[0].casefold()) if (b.get("text") or "").split() else ""  # noqa: E731
+    want = [w.casefold() for w in words]
+    for i in range(len(ls) - len(want) + 1):
+        if [norm(b) for b in ls[i:i + len(want)]] == want:
+            return ls[i:i + len(want)]
+    return ls[:3]
+
+
+def recap_card_time(sc: Scene) -> float:
+    """End-card time when there is no 'outro' music cue (A9 authored recap): right after the last beat, but never
+    later than 1.5 s before the scene ends."""
+    last = max((b["end_s"] for b in sc.beats), default=0.0)
+    return round(min(last + 0.1, max(0.0, sc.duration - 1.5)), 3)
 
 
 CARD_CLEAR_S = 0.45          # M05.8: the stage fades to the clean set this long before a title / end card pops

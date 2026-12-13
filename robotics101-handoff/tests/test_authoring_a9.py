@@ -454,3 +454,39 @@ def test_cold_open_without_land_fall_or_title_sting_still_stages(tmp_path):
     sc = S.Scene("scene-001", "cartoon_cold_open", {}, _concept_timing(beats)["beats"], 12.0, tmp_path)
     S.stage_cold_open(sc)
     assert set(sc.perf) == {"maya", "bolt", "nib"}
+
+
+def test_authored_obstacle_rematch_uses_drive_and_skid_beats(tmp_path):
+    """A9: ep-002's rematch has Bolt 'drive' / 'skid' ACTION beats (no line actions, no turn/resume); it stages, the
+    approach stops at the threshold and the HUD/robot-cam stop line is Bolt's first line after the skid."""
+    from robotics101.cartoon import scenes as S
+    L = lambda who, t: {"type": "line", "speaker": who, "text": t}
+    beats = [L("maya", "Rematch time!"), {"type": "action", "who": "bolt", "do": "drive"}, L("maya", "Far away."),
+             L("maya", "Closer and closer."), L("bolt", "Brakes?"), L("maya", "Not yet."), L("maya", "Stop now!"),
+             {"type": "action", "who": "bolt", "do": "skid"}, L("bolt", "Stopped right in front!")]
+    sc = S.Scene("scene-007", "cartoon_obstacle_rematch", {"thresholdMeters": 0.5}, _concept_timing(beats)["beats"],
+                 14.0, tmp_path)
+    S.stage_obstacle_rematch(sc, None)
+    a = sc.facts["approach"]
+    assert a.t0 == pytest.approx(sc.beats[1]["start_s"], abs=0.15) and a.stop_t == pytest.approx(sc.beats[7]["start_s"], abs=0.15)
+    assert sc.facts["stopDistance"] <= 0.5 + 1e-3
+    bad = S.Scene("scene-007", "cartoon_obstacle_rematch", {}, _concept_timing([L("maya", "Hi")])["beats"], 5.0, tmp_path)
+    with pytest.raises(ValueError, match="drive"):
+        S.stage_obstacle_rematch(bad, None)
+
+
+def test_recap_chant_finds_the_chant_run_quiz_line_and_end_card_without_outro(tmp_path):
+    from robotics101.cartoon import scenes as S
+    L = lambda who, t: {"type": "line", "speaker": who, "text": t}
+    beats = [L("maya", "Send a flash, time the trip!"), L("bolt", "What next?"), L("maya", "Sense!"), L("bolt", "Think!"),
+             L("maya", "Act!"), L("maya", "Quiz time! What does the sensor time?"), L("bolt", "Got it!")]
+    sc = S.Scene("scene-008", "cartoon_recap_chant", {"question": "What does the sensor time?"},
+                 _concept_timing(beats)["beats"], 14.0, tmp_path)
+    assert [b["text"] for b in S.chant_lines(sc, ["SENSE", "THINK", "ACT"])] == ["Sense!", "Think!", "Act!"]
+    S.stage_recap_chant(sc)
+    card = sc.facts["stageCards"][-1]
+    assert S.recap_card_time(sc) <= card["cardAt"] < sc.duration
+    plain = S.Scene("s", "cartoon_recap_chant", {}, _concept_timing([L("maya", "One"), L("bolt", "Two"),
+                                                                       L("maya", "Three"), L("bolt", "Four")])["beats"],
+                    10.0, tmp_path)
+    assert [b["text"] for b in S.chant_lines(plain, ["SENSE", "THINK", "ACT"])] == ["One", "Two", "Three"]
