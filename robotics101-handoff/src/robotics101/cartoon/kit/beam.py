@@ -109,8 +109,9 @@ def beam(t: float, ctx: dict, box) -> VGroup:
         else:
             k = 0.55 if surf == "soft" else 1.0                    # soft: weak echo
             g.add(_pulse(kind, _pt(tx + (sx - tx) * f, sy), -d, col, k))
-    if t < start - 0.01 or ph >= go + 0.5 + (back if reflect else 0.0):   # A9: idle -> the emitter keeps pinging
-        g.add(idle_wave(_pt(ex + 0.2, cy), t, col))
+    # A9: the emitter keeps pinging the whole time the board is up (the travelling pulse alone is too small to count
+    # as motion for the illustration region; QA illustrations.animated <= 2 s)
+    g.add(idle_wave(_pt(ex + 0.2, cy), t, col))
     hit = (cues.get("hitOn") or [None])[0]                          # an explicit hit cue flashes the target too
     if hit is not None and 0 <= t - hit < 0.5:
         k = (t - hit) / 0.5
