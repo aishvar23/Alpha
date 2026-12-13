@@ -344,3 +344,15 @@ _A9i (Dec 12, 2026):_ binder fix: kit candidates carry `primitive`, bind prompt 
 - facts.rule_board now PASSES. The check is episode-aware: ep-001 (which has a rule-board scene) checks its board as before; an authored episode without one checks its own stop rule, the rematch threshold, against the spec.
 - illustrations.animated still FAILS on 5 kit_beam shots (holds 2.9–7.6 s). The idle wave (kit/common.py idle_wave, used by beam + labeled_parts) fixed compare + labeled_parts, but the beam holds are unchanged, so the beam kit does not seem to be redrawn over time in those shots. Next step: find why (kit timing/caching in kit.context or stage_shots) before another render.
 - code_sha256 fa5f1ab1d113eb12914e5b86713d96e3d9a7ce6e6934468280f12e9fc5e21653; approvals/ untouched. Preview: robotics101-samples/ep002-preview/ep-002-preview-full-qa-attempt2.mp4 (QA FAIL, 1 hard). Ledger $14.8793.
+
+### A9 — ep-002 QA: illustrations.animated root cause (beam) — 2026-12-13
+- Root cause: QA's beam illustration region is the whole board (~99% x 80% of frame). Region "moving" needs mean |grey| change >= 1.0
+  vs the run anchor; the beam's only motion (small travelling pulse + emitter ping, yellow on white) changed the board by ~0.3-0.9,
+  so holds of 2.6-5.2 s were measured on all 5 kit_beam shots (scene-002 4.83 s at the shot start, unchanged by 078b604).
+- Fix (373ab7c): kit/beam.py shimmer() - bright bands travel emitter -> target along the beam path (2.4 u/s, a band every 0.5 s,
+  cone-shaped for cone beams) the whole time the board is up. Check unchanged (REGION_MIN_DIFF 1.0, HOLD_MAX_S 2.0).
+- Verified on scene-002 alone with qa.hold_runs: kit_beam longest hold 4.833 s -> 0.1 s (compare 0.833 -> 0.133 s).
+- Re-blessed kit goldens changed by the idle wave + shimmer (beam_black/light/sound, labeled_parts, parts_arm/suction); reviewed.
+- Regression test: test_beam_shimmer_bands_sweep_the_board_continuously.
+- code_sha256 now 86eeb402...; ep-001 locks still pin bfb824c8... (owner re-approval needed); approvals/ untouched.
+- Full 8-scene espeak preview render -> out/ep002-full-qa (result recorded below / in the report).
