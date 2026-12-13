@@ -356,3 +356,7 @@ _A9i (Dec 12, 2026):_ binder fix: kit candidates carry `primitive`, bind prompt 
 - Regression test: test_beam_shimmer_bands_sweep_the_board_continuously.
 - code_sha256 now 86eeb402...; ep-001 locks still pin bfb824c8... (owner re-approval needed); approvals/ untouched.
 - Full 8-scene espeak preview render -> out/ep002-full-qa (result recorded below / in the report).
+- Full render out/ep002-full-qa: exit 0, QA PASS_WITH_WARNINGS, 0 hard failures; illustrations.animated pass (17 regions, longest 1.53 s).
+  Soft warnings: scene-003 pacing 54 s vs 35 s, espeak placeholder voice, preview profile. Copied to
+  /workspace/robotics101-samples/ep002-preview/ep-002-preview-full-qa-pass.mp4 (43,929,738 B, 392.567 s, 854x480@30, AAC 48k stereo, -16.0 LUFS).
+- Re-blessed kit_compare_beams golden (compare embeds the beam shimmer).
