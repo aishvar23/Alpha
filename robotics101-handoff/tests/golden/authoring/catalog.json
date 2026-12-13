@@ -428,7 +428,6 @@
         "concept_card",
         "kit_shots"
       ],
-      "stagingDeferred": true,
       "teaches": [
         "any concept"
       ]
