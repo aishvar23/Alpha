@@ -338,3 +338,9 @@ _A9i (Dec 12, 2026):_ binder fix: kit candidates carry `primitive`, bind prompt 
 - Render (espeak, 0 billable, --allow-unapproved, 854x480, 2 workers, Blender robot-cam in scene-007): robotics101-samples/ep002-preview/ep-002-preview-full-scenes001-008.mp4. 392.57 s, 11,777 frames, H.264 High 854x480@30 + AAC LC 48 kHz stereo, 42.7 MB, -16.0 LUFS / TP -2.0 dBFS.
 - QA FAIL (3 hard): sync.visual_topic (kit shots whose topic word isn't spoken, e.g. scene-002 beam), illustrations.animated (kit holds up to 5.6 s > 2 s), facts.rule_board (expects ep-001 rule-board facts). Warnings: scene-003 pacing 54 s vs 35 s, espeak voice, preview profile. These are the next work items; not fixed here.
 - Ledger unchanged $14.8793 / $15.
+
+### 2026-12-13 ~11:25 AM CST: A9 ep-002 QA root-cause fixes (2 of 3 hard checks now pass; $0)
+- sync.visual_topic now PASSES. A kit shot's topic words come from what the kit draws (title, labels, cue words, params) instead of only the primitive name (cartoon/sync.py kit_keywords). Added "reach" as a synonym for sensor_out_of_range.
+- facts.rule_board now PASSES. The check is episode-aware: ep-001 (which has a rule-board scene) checks its board as before; an authored episode without one checks its own stop rule, the rematch threshold, against the spec.
+- illustrations.animated still FAILS on 5 kit_beam shots (holds 2.9–7.6 s). The idle wave (kit/common.py idle_wave, used by beam + labeled_parts) fixed compare + labeled_parts, but the beam holds are unchanged, so the beam kit does not seem to be redrawn over time in those shots. Next step: find why (kit timing/caching in kit.context or stage_shots) before another render.
+- code_sha256 fa5f1ab1d113eb12914e5b86713d96e3d9a7ce6e6934468280f12e9fc5e21653; approvals/ untouched. Preview: robotics101-samples/ep002-preview/ep-002-preview-full-qa-attempt2.mp4 (QA FAIL, 1 hard). Ledger $14.8793.
