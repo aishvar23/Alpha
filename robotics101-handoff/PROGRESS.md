@@ -319,3 +319,8 @@ _A9i (Dec 12, 2026):_ binder fix: kit candidates carry `primitive`, bind prompt 
   recorded ep-002 bind fixture no longer replays; R2 is already written (do not re-run bind for ep-002 without budget).
 - Backups: robotics101-samples/a8e/attempt23/ and a8e/r2-pending/.
 
+
+### 2026-12-13 ~8:46 AM CST — A9 ep-002 R2 APPROVED by the owner ($0)
+- The owner approved R2 packet `102ac211…`. Recorded in `out/authoring/ep-002/r-1b8cddf1f45a/review/R2.approval.json` (sha256 `e6fd95e2…`),
+  using the same convention as R1 (no `approve` CLI; `out/` is gitignored; backup in robotics101-samples/a8e/r2-approved/). `authoring review … R2` → approved.
+- Ledger unchanged: $14.8793 / $15. No staging, render or TTS run.
