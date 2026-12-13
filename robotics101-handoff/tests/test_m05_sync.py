@@ -216,3 +216,38 @@ def test_screen_over_a_reaction_line_is_flagged(tmp_path):
     rep = QaReport("e", "t", str(tmp_path))
     check_screen_reaction(rep, timing, new, tmp_path)
     assert {c.id: c.status for c in rep.checks}["sync.screen_covers_reaction"] == "pass"
+
+
+
+def test_shot_lead_in_is_bounded_by_the_voice_timing(tmp_path):
+    """A9 (ep-002 ElevenLabs): the topic word ("measures") comes late in the line, so the shot started 2.8 s into the
+    explanatory line and QA layout.illustration_first failed; the lead-in is now capped (<= 2.2 s and <= 40 % of the line),
+    espeak lines without word timings and early topic words are unchanged, and the kit meter's 'reading' is a topic word."""
+    from robotics101.cartoon.qa import QaReport, check_shots
+    from robotics101.cartoon.scenes import LEAD_IN_MAX_FRAC, LEAD_IN_MAX_S, illustrated_span_beats
+    from robotics101.cartoon.sync import keywords_for
+    text = "That's why the sensor times the light for you. It measures very precisely, even as the box slides closer."
+    n = len(text.split())
+    beats = [{"index": 0, "type": "line", "speaker": "maya", "text": text, "start_s": 10.0, "end_s": 10.0 + n * 0.4 + 0.3,
+              "words": _words(tmp_path, "late", text, 0.4)}]
+    shot = {"layout": "illustration", "visual": "sensor_range", "fromBeat": 0, "toBeat": 0}
+    s0, _ = illustrated_span_beats(beats, tmp_path, shot)
+    dur = beats[0]["end_s"] - beats[0]["start_s"]
+    assert abs(s0 - (10.0 + min(LEAD_IN_MAX_S, LEAD_IN_MAX_FRAC * dur))) < 1e-6 and s0 - 10.0 < text.split().index("measures") * 0.4
+    early = [{**beats[0], "text": "Measures first, then the rest of the line.", "words": _words(tmp_path, "early", "Measures first, then the rest of the line.", 0.4)}]
+    assert abs(illustrated_span_beats(early, tmp_path, shot)[0] - 10.0) < 1e-6                 # topic word first: unchanged
+    plain = [{k: v for k, v in beats[0].items() if k != "words"}]
+    assert illustrated_span_beats(plain, tmp_path, shot)[0] == 10.0                           # no word timings (espeak)
+    assert "reading" in keywords_for({"visual": "kit_meter", "kit": {"primitive": "meter", "params": {}}})
+
+    def qa(start):
+        spec = {"scenes": [{"sceneId": "s", "beats": [{"type": "line", "explain": True, "text": text}]}]}
+        tim = {"scenes": [{"sceneId": "s", "beats": beats}]}
+        sh = {"layout": "illustration", "visual": "sensor_range", "areaShare": 0.79, "characters": [], "start": start,
+              "end": beats[0]["end_s"] + 0.3, "fromBeat": 0, "toBeat": 0}
+        rep = QaReport("e", "t", str(tmp_path))
+        check_shots(rep, spec, tim, {"s": {"facts": {"shots": [sh]}}}, tmp_path)
+        return {c.id: c.status for c in rep.checks}["layout.illustration_first"]
+    late = illustrated_span_beats(beats, tmp_path, {**shot, "atWord": "measures"})[0] - 0.15     # the old, uncapped start
+    assert qa(late) == "fail" and qa(s0 - 0.15) == "pass"
+

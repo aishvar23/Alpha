@@ -1179,6 +1179,20 @@ def illustrated_span(sc: Scene, spec: dict) -> tuple[float, float]:
     return illustrated_span_beats(sc.beats, sc.voice_dir, spec)
 
 
+LEAD_IN_MAX_S, LEAD_IN_MAX_FRAC = 2.2, 0.4      # A9: how much of a line may play on stage before its picture appears
+
+
+def lead_in_cap(line: dict, s0: float) -> float:
+    """A9: a shot starts at the first word of its topic, but never later than this far into the line it illustrates.
+    With real word timings (ElevenLabs) the topic word can come late in the line ("That's why the sensor times the light
+    for you. It *measures* very precisely"): the explanatory line would then play mostly on stage (QA
+    layout.illustration_first: the explanatory line must be inside an illustration/solo shot, <= 2.35 s lead-in, >= 50 %
+    covered). The lead-in is bounded by seconds and by a share of the line's own length, so it follows the voice timing."""
+    dur = max(0.0, float(line["end_s"]) - float(line["start_s"]))
+    return max(float(line["start_s"]) + min(LEAD_IN_MAX_S, LEAD_IN_MAX_FRAC * dur), float(line["start_s"]) + 0.1) \
+        if s0 > line["start_s"] else s0
+
+
 def illustrated_span_beats(beats: list[dict], voice_dir, spec: dict) -> tuple[float, float]:
     """(start, end) of what a shot illustrates: the first relevant word (``atWord``, else the first word of the
     first line / the start of the first staged action) to the last word of the last line (or ``untilWord``).
@@ -1197,6 +1211,7 @@ def illustrated_span_beats(beats: list[dict], voice_dir, spec: dict) -> tuple[fl
             from robotics101.cartoon.sync import first_keyword_time
             kt = first_keyword_time(voice_dir, first, spec)
             s0 = kt if kt is not None else s0
+            s0 = min(s0, lead_in_cap(first, s0))
     else:
         s0 = first["start_s"]
     last_line = next((b for b in reversed(rng) if b["type"] == "line"), None)

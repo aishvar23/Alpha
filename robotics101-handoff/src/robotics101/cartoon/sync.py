@@ -31,7 +31,7 @@ VISUAL_KEYWORDS = {
     "part_actuators": ("actuator", "move", "wheel", "arm"), "part_power": ("power", "battery", "energy"),
     "part_controller": ("controller", "brain"),
     "echo_diagram": ("sound", "echo", "bounce", "sensor", "distance"), "sensor_range": ("measure", "meter", "range"),
-    "sensor_out_of_range": ("range", "farther", "reach"),
+    "sensor_out_of_range": ("range", "farther", "reach", "vanish"),
     "the_rule": ("distance", "meter", "stop"), "sense_think_act": ("sense", "think", "act"),
     "servo_cutaway": ("servo", "motor"), "servo_dial": ("degree", "30", "60", "thirty", "sixty", "angle", "servo"),
     "servo_head": ("servo",), "servo_cause": ("servo", "brain", "turn"),
@@ -46,11 +46,14 @@ KIT_STOPWORDS = frozenset({"the", "and", "for", "with", "you", "your", "its", "i
                            "yes", "true", "false", "left", "right", "none", "ray", "word", "sfx", "into", "from", "too", "row", "our"})
 
 
+KIT_SYNONYMS = {"meter": ("reading", "readout")}      # words that name what a primitive shows (a meter shows readings)
+
+
 def kit_keywords(kit: dict) -> tuple[str, ...]:
     """A9: the topic words of a parametric kit shot are what it draws and labels: its primitive, title, the words its
     cues are tied to and every text / name in its params (labels, panel titles, target kinds) — not just the primitive
     name (a "beam" kit about light bouncing off a box is on topic when the line says light / bounces / box)."""
-    words: list[str] = [kit.get("primitive") or ""]
+    words: list[str] = [kit.get("primitive") or "", *KIT_SYNONYMS.get(kit.get("primitive") or "", ())]
 
     def walk(x):
         if isinstance(x, str):
