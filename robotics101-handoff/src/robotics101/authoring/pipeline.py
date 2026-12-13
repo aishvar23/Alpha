@@ -277,6 +277,14 @@ def apply_polish(spec: dict, line_claims: list[dict], polish: dict) -> tuple[dic
         if "text" in e:
             notes.append(f"{e['sceneId']} beat {e['beat']}: text {b['text']!r} -> {e['text']!r}")
             b["text"] = e["text"]
+        if "action" in e:
+            reg = _character_registry()
+            ch = reg.get(b.get("speaker")) if reg is not None else None
+            if ch is None or not ch.allows_action(e["action"]):
+                raise AuthoringError("polish", f"{e['sceneId']} beat {e['beat']}: {e['action']!r} is not an action of "
+                                               f"{b.get('speaker')!r}")
+            notes.append(f"{e['sceneId']} beat {e['beat']}: line action {b.get('action')!r} -> {e['action']!r}")
+            b["action"] = e["action"]
         if "explain" in e:
             if e["explain"]:
                 b["explain"] = True
@@ -565,7 +573,7 @@ def build_header(req: dict, cur: dict, facts: dict, line_claims: list[dict]) -> 
                            "audienceNote": "Children under 13; kid-appropriate tone, no external links."}}
 
 
-def bind_candidates(spec: dict, outline: dict, cat: dict) -> list[dict]:
+def bind_candidates(spec: dict, outline: dict, cat: dict, line_claims: list[dict] | None = None) -> list[dict]:
     """Deterministic candidate list per outline scene (template + its concept's visuals + every kit primitive)."""
     from robotics101.authoring.catalog import entries
     ents = entries(cat)
@@ -582,8 +590,61 @@ def bind_candidates(spec: dict, outline: dict, cat: dict) -> list[dict]:
                 cands.append({"kind": e["kind"], "name": e["name"], "shows": e["shows"][:6],
                               "cannotShow": e["cannotShow"][:4],
                               **({"primitive": e["name"]} if e["kind"] == "kit" else {})})
-        out.append({"sceneId": sc["sceneId"], "candidates": cands})
+        out.append({"sceneId": sc["sceneId"], "mustCover": explain_beats(sc),
+                    "teachingBeats": teaching_beats(sc, line_claims), "candidates": cands})
     return out
+
+
+def explain_beats(scene: dict) -> list[int]:
+    return [i for i, b in enumerate(scene.get("beats") or []) if b.get("type") == "line" and b.get("explain")]
+
+
+def teaching_beats(scene: dict, line_claims: list[dict] | None = None) -> list[int]:
+    """Lines a shot may cover: explain lines plus lines mapped to a claim (a covered line becomes a teaching line)."""
+    mapped = {x["beat"] for x in line_claims or [] if x["sceneId"] == scene.get("sceneId") and x.get("claimIds")}
+    return [i for i, b in enumerate(scene.get("beats") or [])
+            if b.get("type") == "line" and (b.get("explain") or i in mapped)]
+
+
+def fit_bindings_to_teaching(spec: dict, bindings: dict, line_claims: list[dict] | None = None) -> tuple[dict, list[str]]:
+    """An illustration shot turns EVERY line it covers into a teaching line (cartoon expansion stamps explain=True), so a
+    binding that spans a gag/dialogue line would add teaching lines without claims (A9, ep-002 scene-004). Split each
+    visual/kit binding at non-teaching line beats, keep only fragments that still cover a teaching line, and drop a
+    fragment's kit cues when they no longer resolve in its beats. Returns (bindings, notes)."""
+    from robotics101.kitmeta import cue_problems
+    by = {s["sceneId"]: s for s in spec["scenes"]}
+    out, notes = [], []
+    for b in bindings["bindings"]:
+        sc = by.get(b["sceneId"])
+        if b.get("kind") not in ("visual", "kit") or sc is None or                 not 0 <= b["fromBeat"] <= b["toBeat"] < len(sc["beats"]):
+            out.append(b)
+            continue
+        beats = sc["beats"]
+        teach = set(teaching_beats(sc, line_claims))
+        frags, cur = [], []
+        for i in range(b["fromBeat"], b["toBeat"] + 1):
+            x = beats[i]
+            if x.get("type") == "line" and i not in teach:
+                if cur:
+                    frags.append(cur)
+                cur = []
+            else:
+                cur.append(i)
+        if cur:
+            frags.append(cur)
+        frags = [f for f in frags if any(i in teach for i in f)]
+        if [(f[0], f[-1]) for f in frags] != [(b["fromBeat"], b["toBeat"])]:
+            notes.append(f"{b['sceneId']} binding {b['fromBeat']}-{b['toBeat']} -> "
+                         + (", ".join(f"{f[0]}-{f[-1]}" for f in frags) or "dropped (no teaching line)"))
+        for f in frags:
+            nb = {**copy.deepcopy(b), "fromBeat": f[0], "toBeat": f[-1]}
+            kit = nb.get("kit")
+            if isinstance(kit, dict) and kit.get("cues") and kit.get("primitive") and \
+                    cue_problems(kit["primitive"], kit["cues"], beats[f[0]:f[-1] + 1]):
+                kit.pop("cues")
+                notes.append(f"{b['sceneId']} binding {f[0]}-{f[-1]}: kit cues dropped (not in the fragment's beats)")
+            out.append(nb)
+    return {**bindings, "bindings": out}, notes
 
 
 def kit_contracts() -> dict:
@@ -1033,10 +1094,12 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
     # 8 bind (incl. kit) → visual_bindings.json + visual_gaps.json
     beats = [{"sceneId": x["sceneId"], "beat": x["beat"], "claimIds": x["claimIds"],
               "text": spec["scenes"][order[x["sceneId"]]]["beats"][x["beat"]].get("text", "")} for x in line_claims]
-    bound = call("bind", "bind", "writer", _msgs("bind", candidates=bind_candidates(spec, outline, cat), kits=kit_contracts(),
+    bound = call("bind", "bind", "writer", _msgs("bind", candidates=bind_candidates(spec, outline, cat, line_claims), kits=kit_contracts(),
                                                beats=beats),
                  bind_schema())
     bindings, gaps = {"bindings": bound["bindings"]}, {"gaps": bound["gaps"]}
+    bindings, fit_notes = fit_bindings_to_teaching(spec, bindings, line_claims)
+    normalized += [f"bind: {n}" for n in fit_notes]
     bp = binding_problems(spec, bindings, gaps, cat)
     if bp:
         raise AuthoringError("bind", "bindings do not resolve", bp)
@@ -1092,4 +1155,5 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
 __all__ = ["AuthoringError", "Fetcher", "RunResult", "apply_bindings", "bind_candidates", "binding_problems",
            "build_header", "canon_excerpt", "citable_claims", "editorial_notes", "merge_critiques", "merge_revised_line_claims", "inherit_scene_fields",
            "load_polish", "apply_polish", "accepted_rubric", "kit_contracts",
+           "explain_beats", "teaching_beats", "fit_bindings_to_teaching",
            "defer_visual_gates", "normalize_backgrounds", "normalize_scene", "rubric_gates", "run", "run_id_for"]

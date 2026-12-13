@@ -291,3 +291,19 @@ _A9f (Dec 12, 2026):_ ep-002 R2 still NOT written. Live resume --revise-rounds 8
 _A9g (Dec 12, 2026):_ ep-002 R2 still NOT written. Live resume --revise-rounds 9 (+$0.3734, ledger $14.5115 of $15): round 9 replaced the off-screen "Giant sunglasses" gag in scene 6 (major cleared; 0 blocker/major findings, 0 untrue teaching lines, all blocking deterministic gates pass), but the lower critic sample scored accuracy 4 (needs 5) so the rubric gate stops the run at the round cap; bind not reached. Open free-edit candidates for R2 review: scene-004 beat 10 c-10 → c-07 only; scene-006 beat 2 "fool" (Bolt's worry) and beat 10 softening; stale learningObjectives[2] in the header. Full suite 732 passed, 9 skipped.
 _A9h (Dec 12, 2026):_ owner R2 polish (relayed via Grok Bot): new `--polish review/R2.polish.json` (`load_polish`/`apply_polish`/`accepted_rubric`): reviewed line/claim/objective edits applied after the revise loop, deterministic gates re-run before bind (pass), header sources rebuilt, owner-accepted rubric scores marked ok with a note. ep-002 polish: scene-006 b2 "fool"→"stump", b10 softened, scene-004 b1/b10 → c-07, scene-003 b10 → c-07+c-31, scene-005 b12 echo callback non-teaching, stale objective 3 dropped, accuracy 4 accepted. Live bind (+$0.0815, ledger $14.5929 of $15) FAILED binding_problems: the binder wrote kits as {name, params} with invented params — bind_candidates passes kit names but not the primitive key or param schemas. R2 NOT written. Next: give the binder the kit param schemas + {primitive, params} shape (prompt/candidates fix, ep-001 fixtures rebuild), then one more bind (~$0.08–0.10).
 _A9i (Dec 12, 2026):_ binder fix: kit candidates carry `primitive`, bind prompt v2 gets every kit's params JSON schema + cue keys (`kit_contracts()`); replies drop null-valued undeclared keys before the schema check (`drop_null_extras`); ep-001 bind fixture + golden runId rebuilt. ep-002 live bind (+$0.1680 for the call and its one built-in repair retry, ledger $14.7610 of $15): first reply valid kits but failed the schema on `"toBeatNote": null`, the repair reply was malformed JSON. $0 replay with the null fix: bind resolves (5 bindings, 4 kit + 1 visual, 0 problems, 0 gaps) but the final gates fail — sparse coverage (layout: scene-006 beats 3/10 outside a shot; visual_change 12 s) and facts.claims (scene-004 beats 4/7/10 counted as teaching lines with no claim after the bound kit range). R2 NOT written.
+
+### 2026-12-12 ~6:45 PM CST — A9 ep-002 bind attempt 22 (stopped at bind; R2 not written)
+- Root cause of facts.claims 24 -> 27: cartoon expansion stamps explain=True on every line inside an illustration shot, so a
+  binding spanning gag lines (scene-004 0-10) made them teaching lines with no claim. Fix (general, authoring only):
+  fit_bindings_to_teaching() splits visual/kit bindings at lines that are neither explain nor claim-mapped, drops
+  fragments with no teaching line and drops kit cues that no longer resolve. Verified at $0 on the attempt-21 bind reply:
+  facts.claims 24 mapped, ok.
+- Binder now gets mustCover (explain beats) + teachingBeats per scene and an 8 s picture-change rule (bind.md v3).
+- engagement.visual_change 12.0 s at 21.9 s was scene-001 (cold open) beats 15-17 with no action; polish adds an
+  acting-only line action (Bolt "wiggle", scene-001 beat 16); apply_polish accepts registry-checked line actions.
+- Live bind (once, $0.1184, ledger $14.8793 / $15): 19 bindings; only binding 2 (scene-002 beat 9, compare panel
+  "dark_box" = unknown library visual) fails. $0 what-if without it: facts.claims, visual_change and scene-006 layout pass;
+  only layout scene-002 beat 9 is left. Next fix needs either an owner-approved binding edit ($0) or the binder learning the
+  library visual names (another ~$0.12 live call, which would reach the cap).
+- Tests: ep-001 bind fixture + golden report rebuilt (spec byte-identical). Artifacts: robotics101-samples/a8e/attempt22/.
+

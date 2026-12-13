@@ -332,3 +332,44 @@ def test_null_valued_undeclared_keys_are_dropped_before_the_schema_check():
     out = drop_null_extras(doc, sch)
     assert out["items"][0] == {"a": 1, "n": None} and out["items"][1] == {"a": 2, "junk": "x"}
     assert _schema_errors_for(sch, out)                               # an invented key WITH a value still fails
+
+
+def test_bindings_never_turn_gag_lines_into_teaching_lines():
+    """Regression (ep-002 bind, scene-004): a binding 0-10 spanning Bolt's stopwatch/bananas gags put them in an
+    illustration shot, cartoon expansion stamped explain=True on them, and facts.claims went 24 -> 27 unmapped. Bindings
+    are split at non-teaching lines; the binder also gets each scene's mustCover (its explain beats)."""
+    from robotics101.authoring.catalog import build_catalog
+    from robotics101.authoring.pipeline import bind_candidates, explain_beats, fit_bindings_to_teaching
+    L = lambda t, e=False: {"type": "line", "speaker": "maya", "text": t, **({"explain": True} if e else {})}
+    sc = {"sceneId": "s", "beats": [L("Light bounces back.", True), {"type": "sfx", "id": "pop"}, L("Bananas!"),
+                                    L("It times the trip.", True), {"type": "sfx", "id": "pop"}, L("Nice try!")]}
+    spec = {"scenes": [sc]}
+    assert explain_beats(sc) == [0, 3]
+    b = {"sceneId": "s", "fromBeat": 0, "toBeat": 5, "kind": "kit",
+         "kit": {"primitive": "beam", "params": {}, "cues": {"hitOn": "word:bounces"}}}
+    gap = {"sceneId": "s", "fromBeat": 2, "toBeat": 2, "kind": "gap"}
+    out, notes = fit_bindings_to_teaching(spec, {"bindings": [b, gap]})
+    got = [(x["fromBeat"], x["toBeat"]) for x in out["bindings"] if x["kind"] == "kit"]
+    assert got == [(0, 1), (3, 4)] and notes
+    kits = [x["kit"] for x in out["bindings"] if x["kind"] == "kit"]
+    assert kits[0].get("cues") == {"hitOn": "word:bounces"} and "cues" not in kits[1]   # cue word not in beat 3
+    assert out["bindings"][-1] == gap and b["toBeat"] == 5                             # gaps + input untouched
+    only_gags = {"sceneId": "s", "fromBeat": 5, "toBeat": 5, "kind": "visual", "visual": "x"}
+    assert fit_bindings_to_teaching(spec, {"bindings": [only_gags]})[0]["bindings"] == []
+    gold = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    outline = {"scenes": [{"sceneId": s["sceneId"], "concept": None, "beats": []} for s in gold["scenes"]]}
+    cands = bind_candidates(gold, outline, build_catalog())
+    assert all(c["mustCover"] == explain_beats(s) and set(c["mustCover"]) <= set(c["teachingBeats"]) for c, s in zip(cands, gold["scenes"]))
+    lc = [{"sceneId": "s", "beat": 2, "claimIds": ["c-01"]}]
+    kept = fit_bindings_to_teaching(spec, {"bindings": [b]}, lc)[0]["bindings"]
+    assert [(x["fromBeat"], x["toBeat"]) for x in kept] == [(0, 4)]                    # a claimed line may be covered
+
+
+def test_owner_polish_can_add_a_line_action_from_the_registry():
+    from robotics101.authoring.pipeline import AuthoringError, apply_polish
+    spec = {"scenes": [{"sceneId": "s", "beats": [{"type": "line", "speaker": "bolt", "text": "Is it shy?"}]}]}
+    sp, _, notes = apply_polish(spec, [], {"source": "o", "lineEdits": [{"sceneId": "s", "beat": 0, "action": "wiggle"}]})
+    assert sp["scenes"][0]["beats"][0]["action"] == "wiggle" and notes
+    with pytest.raises(AuthoringError):
+        apply_polish(spec, [], {"source": "o", "lineEdits": [{"sceneId": "s", "beat": 0, "action": "write_board"}]})
+
