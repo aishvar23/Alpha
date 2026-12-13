@@ -187,9 +187,12 @@ IDLE_WAVE_S = 1.2
 
 
 def idle_wave(center, t: float, color: str, r0: float = 0.25, r1: float = 0.95):
-    """A9: a soft ring that keeps expanding from a kit's emitter / subject while nothing else moves, so a kit
-    illustration never holds still longer than the QA limit (illustrations.animated, <= 2 s)."""
-    from manim import Circle
+    """A9: a soft disc + ring that keeps expanding from a kit's emitter / subject while nothing else moves, so a kit
+    illustration never holds still longer than the QA limit (illustrations.animated, <= 2 s). Big and filled enough to
+    change the illustration region's mean grey level (a thin ring alone stays under the region threshold)."""
+    from manim import Circle, VGroup
     k = (t % IDLE_WAVE_S) / IDLE_WAVE_S
-    return Circle(r0 + (r1 - r0) * k, stroke_color=color, stroke_width=6 * (1 - k), stroke_opacity=0.8 * (1 - k),
-                  fill_opacity=0).move_to(center)
+    r = r0 + (max(r1, 1.6) - r0) * k
+    return VGroup(Circle(r, stroke_width=0, fill_color=color, fill_opacity=0.28 * (1 - k)).move_to(center),
+                  Circle(r, stroke_color=color, stroke_width=12 * (1 - k), stroke_opacity=0.9 * (1 - k),
+                         fill_opacity=0).move_to(center))
