@@ -31,7 +31,7 @@ VISUAL_KEYWORDS = {
     "part_actuators": ("actuator", "move", "wheel", "arm"), "part_power": ("power", "battery", "energy"),
     "part_controller": ("controller", "brain"),
     "echo_diagram": ("sound", "echo", "bounce", "sensor", "distance"), "sensor_range": ("measure", "meter", "range"),
-    "sensor_out_of_range": ("range", "farther"),
+    "sensor_out_of_range": ("range", "farther", "reach"),
     "the_rule": ("distance", "meter", "stop"), "sense_think_act": ("sense", "think", "act"),
     "servo_cutaway": ("servo", "motor"), "servo_dial": ("degree", "30", "60", "thirty", "sixty", "angle", "servo"),
     "servo_head": ("servo",), "servo_cause": ("servo", "brain", "turn"),
@@ -42,10 +42,43 @@ VISUAL_KEYWORDS = {
 DEPICTS = {"echo_diagram": {"ping"}, "servo_split": {"arm_to", "highfive"}, "servo_dial": {"arm_to"}}
 
 
+KIT_STOPWORDS = frozenset({"the", "and", "for", "with", "you", "your", "its", "it's", "this", "that", "are", "not",
+                           "yes", "true", "false", "left", "right", "none", "ray", "word", "sfx", "into", "from", "too", "row", "our"})
+
+
+def kit_keywords(kit: dict) -> tuple[str, ...]:
+    """A9: the topic words of a parametric kit shot are what it draws and labels: its primitive, title, the words its
+    cues are tied to and every text / name in its params (labels, panel titles, target kinds) — not just the primitive
+    name (a "beam" kit about light bouncing off a box is on topic when the line says light / bounces / box)."""
+    words: list[str] = [kit.get("primitive") or ""]
+
+    def walk(x):
+        if isinstance(x, str):
+            words.extend(re.findall(r"[a-z][a-z']+", x.lower().replace("word:", "")))
+        elif isinstance(x, dict):
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk(kit.get("title"))
+    walk(kit.get("params"))
+    walk([c for c in (kit.get("cues") or {}).values()])
+    out = []
+    for w in words:
+        w = w.replace("_", " ").strip()
+        for p in w.split():
+            if len(p) > 2 and p not in KIT_STOPWORDS and not p.startswith("sfx") and p not in out:
+                out.append(p)
+    return tuple(out)
+
+
 def keywords_for(sh: dict) -> tuple[str, ...]:
     vis = sh.get("visual") or ""
     if vis in VISUAL_KEYWORDS:
         return VISUAL_KEYWORDS[vis]
+    if isinstance(sh.get("kit"), dict):
+        return kit_keywords(sh["kit"])
     base = (sh.get("example") or vis.split("_", 1)[-1] or "").replace("_", " ")
     return tuple(w for w in base.split() if len(w) > 2) or (base,)
 
@@ -277,4 +310,4 @@ def check_sync(rep, spec: dict, timing: dict, by: dict, voice_dir, only: list[st
     return rows
 
 
-__all__ = ["ACTION_EFFECTS", "check_screen_reaction", "reaction_rows", "SYNC_TOL_S", "action_rows", "check_action_overlap", "VISUAL_KEYWORDS", "check_sync", "first_keyword_time", "keywords_for", "row_problems", "sync_rows"]
+__all__ = ["ACTION_EFFECTS", "check_screen_reaction", "reaction_rows", "SYNC_TOL_S", "action_rows", "check_action_overlap", "VISUAL_KEYWORDS", "check_sync", "first_keyword_time", "keywords_for", "kit_keywords", "row_problems", "sync_rows"]

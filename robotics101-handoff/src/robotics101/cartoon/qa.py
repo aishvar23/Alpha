@@ -862,10 +862,15 @@ def run_cartoon_qa(out_dir: Path, profile_name: str = "full") -> QaReport:
     rep.hard("facts.threshold_consistent", len(thr) == 1, f"threshold(s) in spec: {sorted(thr)}")
     t = next(iter(thr)) if len(thr) == 1 else None
     rb, rm = facts.get("cartoon_rule_board", {}), facts.get("cartoon_obstacle_rematch", {})
-    rep.hard("facts.rule_board", rb.get("thresholdMeters") == t and rb.get("stopReading", 9) < (t or 0)
-             and rb.get("readings") == sp.get("cartoon_rule_board", {}).get("readings"),
-             f"rule board: threshold {rb.get('thresholdMeters')}, readings {rb.get('readings')}, stop at "
-             f"{rb.get('stopReading')} m")
+    if "cartoon_rule_board" in sp:             # the episode has a rule-board scene: its drawn facts must match its spec
+        rep.hard("facts.rule_board", rb.get("thresholdMeters") == t and rb.get("stopReading", 9) < (t or 0)
+                 and rb.get("readings") == sp.get("cartoon_rule_board", {}).get("readings"),
+                 f"rule board: threshold {rb.get('thresholdMeters')}, readings {rb.get('readings')}, stop at "
+                 f"{rb.get('stopReading')} m")
+    else:                                      # A9 authored episode without a rule board: the episode's own stop rule
+        rep.hard("facts.rule_board", t is not None and rm.get("thresholdMeters") == t,   # (the rematch) must be the spec's
+                 f"no rule-board scene; the episode's stop rule is the rematch threshold {rm.get('thresholdMeters')} m "
+                 f"(spec {t} m), checked with its stop in facts.rematch_stop")
     rep.hard("facts.rematch_stop", rm.get("thresholdMeters") == t and 0 < rm.get("stopReading", 9) < (t or 0)
              and 0 < rm.get("stopDistance", 9) < (t or 0),
              f"rematch stops at {rm.get('stopReading')} m (true {rm.get('stopDistance', 0):.3f} m) < {t} m, no contact")

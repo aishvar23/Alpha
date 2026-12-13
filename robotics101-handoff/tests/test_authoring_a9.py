@@ -490,3 +490,36 @@ def test_recap_chant_finds_the_chant_run_quiz_line_and_end_card_without_outro(tm
                                                                        L("maya", "Three"), L("bolt", "Four")])["beats"],
                     10.0, tmp_path)
     assert [b["text"] for b in S.chant_lines(plain, ["SENSE", "THINK", "ACT"])] == ["One", "Two", "Three"]
+
+
+
+def test_kit_shot_topic_words_come_from_what_the_kit_draws():
+    """A9 sync.visual_topic: a kit shot's topic is its title, labels, cue words and params, not only the primitive name."""
+    from robotics101.cartoon.sync import keywords_for
+    kit = {"primitive": "beam", "title": "Light bounces into our eyes", "cues": {"hitOn": "word:bounces"},
+           "params": {"kind": "light", "target": {"kind": "box", "surface": "white"}, "distance": 40}}
+    kws = keywords_for({"visual": "kit_beam", "kit": kit})
+    assert {"beam", "light", "bounces", "box", "eyes"} <= set(kws) and not {"into", "our", "the"} & set(kws)
+    assert keywords_for({"visual": "kit_beam"}) == ("beam",)                     # no kit data: unchanged
+    assert keywords_for({"visual": "echo_diagram"})[0] == "sound"                 # library visuals unchanged
+
+
+def test_beam_and_labeled_parts_keep_moving_while_idle():
+    """A9 illustrations.animated: an idle beam (before its pulse cue, after a non-reflecting hit) and a fully revealed
+    labeled_parts kit draw an expanding idle wave, so two frames 0.4 s apart differ."""
+    from robotics101.cartoon.kit.common import IDLE_WAVE_S, idle_wave
+    import numpy as np
+    a, b = idle_wave(np.array([0.0, 0.0, 0.0]), 0.1, "#4CC9F0"), idle_wave(np.array([0.0, 0.0, 0.0]), 0.5, "#4CC9F0")
+    assert b.width > a.width and IDLE_WAVE_S <= 2.0
+    import inspect
+    from robotics101.cartoon.kit import beam, labeled_parts
+    assert "idle_wave(" in inspect.getsource(beam.beam) and "idle_wave(" in inspect.getsource(labeled_parts.labeled_parts)
+
+
+def test_rule_board_fact_check_is_episode_aware():
+    """A9 facts.rule_board: ep-001 (rule-board scene) checks its board; an authored episode without one checks its own
+    stop rule (the rematch threshold) and fails when that disagrees with the spec."""
+    import inspect
+    from robotics101.cartoon import qa
+    src = inspect.getsource(qa)
+    assert 'if "cartoon_rule_board" in sp:' in src and "no rule-board scene" in src

@@ -181,3 +181,15 @@ def check_mark(at, size: float = 0.35, color: str = "#06D6A0"):
 __all__ = ["GAP", "LABEL_MAX", "PALETTE", "PRIMITIVES", "arrow", "check_mark", "chip", "content_box", "context",
            "cue_list", "cue_time", "label", "outline", "param_refs", "register", "resolve_params", "staged", "title",
            "u", "visual"]
+
+
+IDLE_WAVE_S = 1.2
+
+
+def idle_wave(center, t: float, color: str, r0: float = 0.25, r1: float = 0.95):
+    """A9: a soft ring that keeps expanding from a kit's emitter / subject while nothing else moves, so a kit
+    illustration never holds still longer than the QA limit (illustrations.animated, <= 2 s)."""
+    from manim import Circle
+    k = (t % IDLE_WAVE_S) / IDLE_WAVE_S
+    return Circle(r0 + (r1 - r0) * k, stroke_color=color, stroke_width=6 * (1 - k), stroke_opacity=0.8 * (1 - k),
+                  fill_opacity=0).move_to(center)

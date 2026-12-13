@@ -9,7 +9,7 @@ import numpy as np
 from manim import Arc, Circle, Line, Polygon, RoundedRectangle, VGroup
 
 from robotics101.cartoon import props as PR
-from robotics101.cartoon.kit.common import PALETTE, content_box, outline, register, title, u
+from robotics101.cartoon.kit.common import PALETTE, content_box, idle_wave, outline, register, title, u
 from robotics101.cartoon.sets import ink
 
 COLORS = {"sound": "#9B5DE5", "light": "#F4B400", "laser": "#EF476F"}
@@ -109,6 +109,8 @@ def beam(t: float, ctx: dict, box) -> VGroup:
         else:
             k = 0.55 if surf == "soft" else 1.0                    # soft: weak echo
             g.add(_pulse(kind, _pt(tx + (sx - tx) * f, sy), -d, col, k))
+    if t < start - 0.01 or ph >= go + 0.5 + (back if reflect else 0.0):   # A9: idle -> the emitter keeps pinging
+        g.add(idle_wave(_pt(ex + 0.2, cy), t, col))
     hit = (cues.get("hitOn") or [None])[0]                          # an explicit hit cue flashes the target too
     if hit is not None and 0 <= t - hit < 0.5:
         k = (t - hit) / 0.5

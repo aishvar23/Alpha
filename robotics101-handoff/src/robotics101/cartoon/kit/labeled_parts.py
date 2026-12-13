@@ -9,7 +9,7 @@ from manim import Circle, DashedLine, Line, VGroup
 
 from robotics101.cartoon import props as PR
 from robotics101.cartoon.kit.bodies import body, fit
-from robotics101.cartoon.kit.common import PALETTE, chip, content_box, register, staged, title, u
+from robotics101.cartoon.kit.common import PALETTE, chip, content_box, idle_wave, register, staged, title, u
 from robotics101.cartoon.sets import ink
 
 
@@ -59,6 +59,7 @@ def labeled_parts(t: float, ctx: dict, box) -> VGroup:
                 r = 0.35 + 0.12 * (0.5 + 0.5 * math.sin(6 * t))
                 g.add(Circle(r, stroke_color="#EF476F", stroke_width=7).move_to(anchor))
             g.add(c)
+    g.add(idle_wave(b.get_center(), t, "#FFD166", r0=0.3, r1=max(0.9, min(b.width, b.height) * 0.6)))   # A9: never a still hold
     return g
 
 
