@@ -158,10 +158,27 @@ class LLMProvider:
         if isinstance(out, str):
             out = parse_json_text(out, f"{stage}/{prompt_id}")
         if schema is not None:
+            out = drop_null_extras(out, schema)
             errs = _schema_errors_for(schema, out)
             if errs:
                 raise ProviderOutputError(f"{stage}/{prompt_id}: output violates its schema: {'; '.join(errs[:5])}")
         return Result(out, key, in_u, out_u, srch, usd, bool(u.get("cacheHit", self.free)), raw.get("pages"))
+
+
+def drop_null_extras(doc: Any, schema: dict | None) -> Any:
+    """Meaning-preserving clean-up before the schema check (A9): a key the schema does not declare whose value is null
+    (e.g. a binder's "toBeatNote": null) carries no data, so it is dropped instead of failing the whole reply. Keys with
+    a value are never touched (an invented field with content still fails the schema)."""
+    if not isinstance(schema, dict):
+        return doc
+    if isinstance(doc, dict):
+        props = schema.get("properties") or {}
+        if schema.get("additionalProperties") is False:
+            doc = {k: v for k, v in doc.items() if k in props or v is not None}
+        return {k: drop_null_extras(v, props.get(k)) for k, v in doc.items()}
+    if isinstance(doc, list) and isinstance(schema.get("items"), dict):
+        return [drop_null_extras(x, schema["items"]) for x in doc]
+    return doc
 
 
 def parse_json_text(text: str, where: str):
@@ -379,7 +396,7 @@ def write_fixture(fixture_dir: Path, prompt_id: str, prompt_version: str, model:
 
 __all__ = ["AnthropicProvider", "FixtureProvider", "LIVE_ENV", "LLMProvider", "LiveDisabled", "MissingFixture",
            "ProviderCallError", "ProviderOutputError", "RecordingProvider", "Result", "ScriptedProvider", "default_ledger",
-           "fixture_key", "ledger_month_spent", "make_provider", "parse_json_text", "write_fixture"]
+           "drop_null_extras", "fixture_key", "ledger_month_spent", "make_provider", "parse_json_text", "write_fixture"]
 
 
 def plain_https_get(url: str, url_ok, *, max_bytes: int = 8_000_000, timeout: int = 60,

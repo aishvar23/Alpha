@@ -297,3 +297,38 @@ def test_owner_polish_edits_lines_claims_objectives_and_accepts_rubric():
     out = accepted_rubric(g, pol)
     assert out[0]["ok"] and "accepted by the owner" in out[0]["message"] and not out[1]["ok"]
     assert accepted_rubric(g, None) == g
+
+def test_binder_gets_kit_shapes_and_param_schemas_and_valid_kits_resolve():
+    """Regression (ep-002 bind): kit candidates carried names only, so the binder wrote {name, params} with invented
+    params. Candidates now carry the primitive and the prompt gets every kit's params JSON schema + cue keys."""
+    from robotics101.authoring.catalog import build_catalog
+    from robotics101.authoring.pipeline import bind_candidates, binding_problems, kit_contracts
+    from robotics101.kitmeta import PRIMITIVE_NAMES, schema
+    k = kit_contracts()
+    assert set(k) == set(PRIMITIVE_NAMES)
+    assert k["beam"]["paramsSchema"]["required"] == schema("beam")["required"] and \
+        k["beam"]["paramsSchema"]["additionalProperties"] is False and "pulseOn" in k["beam"]["cueKeys"]
+    assert "icon" in json.dumps(k["steps"]["paramsSchema"]) and k["meter"]["shape"]["primitive"] == "meter"
+    spec = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    outline = {"scenes": [{"sceneId": s["sceneId"], "concept": None, "beats": []} for s in spec["scenes"]]}
+    cat = build_catalog()
+    kits = [c for sc in bind_candidates(spec, outline, cat) for c in sc["candidates"] if c["kind"] == "kit"]
+    assert kits and all(c["primitive"] == c["name"] for c in kits)
+    sc = spec["scenes"][3]
+    good = {"sceneId": sc["sceneId"], "fromBeat": 0, "toBeat": 0, "kind": "kit",
+            "kit": {"primitive": "beam", "params": {"kind": "light", "target": {"kind": "box", "surface": "black"},
+                                                    "distance": 1.0}}}
+    assert binding_problems(spec, {"bindings": [good]}, {"gaps": []}, cat) == []
+    bad = {**good, "kit": {"name": "beam", "params": {"mode": "pulse"}}}
+    assert binding_problems(spec, {"bindings": [bad]}, {"gaps": []}, cat)
+
+
+def test_null_valued_undeclared_keys_are_dropped_before_the_schema_check():
+    """Regression (ep-002 bind): {"toBeatNote": null} failed the whole reply on additionalProperties."""
+    from robotics101.authoring.llm import _schema_errors_for, drop_null_extras
+    sch = {"type": "object", "additionalProperties": False, "properties": {"items": {"type": "array", "items": {
+        "type": "object", "additionalProperties": False, "properties": {"a": {"type": "integer"}, "n": {}}}}}}
+    doc = {"items": [{"a": 1, "toBeatNote": None, "n": None}, {"a": 2, "junk": "x"}]}
+    out = drop_null_extras(doc, sch)
+    assert out["items"][0] == {"a": 1, "n": None} and out["items"][1] == {"a": 2, "junk": "x"}
+    assert _schema_errors_for(sch, out)                               # an invented key WITH a value still fails

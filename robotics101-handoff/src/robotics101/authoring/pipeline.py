@@ -580,8 +580,23 @@ def bind_candidates(spec: dict, outline: dict, cat: dict) -> list[dict]:
         for e in ents:
             if e["kind"] == "kit" or (e["kind"] == "visual" and words & set(e["teaches"] + e["shows"])):
                 cands.append({"kind": e["kind"], "name": e["name"], "shows": e["shows"][:6],
-                              "cannotShow": e["cannotShow"][:4]})
+                              "cannotShow": e["cannotShow"][:4],
+                              **({"primitive": e["name"]} if e["kind"] == "kit" else {})})
         out.append({"sceneId": sc["sceneId"], "candidates": cands})
+    return out
+
+
+def kit_contracts() -> dict:
+    """Kit primitive -> the exact object shape the binder must write: ``{primitive, params, cues?, title?}``, the
+    params' JSON schema straight from contracts/kit/<primitive>.schema.json (required keys, additionalProperties, enums)
+    and the cue keys the primitive understands (A9: without these the binder guessed names and params)."""
+    from robotics101.kitmeta import CUE_KEYS, PRIMITIVE_NAMES, schema
+    out = {}
+    for prim in PRIMITIVE_NAMES:
+        sch = {k: v for k, v in schema(prim).items() if k not in ("$schema", "$id")}
+        out[prim] = {"shape": {"primitive": prim, "params": "<object valid against paramsSchema>",
+                               "cues": "<optional {cueKey: 'word:<w>'|'sfx:<id>'|[...]}>", "title": "<optional, <= 40 chars>"},
+                     "paramsSchema": sch, "cueKeys": list(CUE_KEYS.get(prim, ()))}
     return out
 
 
@@ -1018,7 +1033,8 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
     # 8 bind (incl. kit) → visual_bindings.json + visual_gaps.json
     beats = [{"sceneId": x["sceneId"], "beat": x["beat"], "claimIds": x["claimIds"],
               "text": spec["scenes"][order[x["sceneId"]]]["beats"][x["beat"]].get("text", "")} for x in line_claims]
-    bound = call("bind", "bind", "writer", _msgs("bind", candidates=bind_candidates(spec, outline, cat), beats=beats),
+    bound = call("bind", "bind", "writer", _msgs("bind", candidates=bind_candidates(spec, outline, cat), kits=kit_contracts(),
+                                               beats=beats),
                  bind_schema())
     bindings, gaps = {"bindings": bound["bindings"]}, {"gaps": bound["gaps"]}
     bp = binding_problems(spec, bindings, gaps, cat)
@@ -1075,5 +1091,5 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
 
 __all__ = ["AuthoringError", "Fetcher", "RunResult", "apply_bindings", "bind_candidates", "binding_problems",
            "build_header", "canon_excerpt", "citable_claims", "editorial_notes", "merge_critiques", "merge_revised_line_claims", "inherit_scene_fields",
-           "load_polish", "apply_polish", "accepted_rubric",
+           "load_polish", "apply_polish", "accepted_rubric", "kit_contracts",
            "defer_visual_gates", "normalize_backgrounds", "normalize_scene", "rubric_gates", "run", "run_id_for"]
