@@ -247,11 +247,14 @@ def load_polish(path: Path | None) -> dict | None:
     """The owner's R2 polish (A9): small reviewed edits applied to the final revised script before bind, plus any rubric
     scores the owner accepted below threshold. Shape: {"source": str, "lineEdits": [{sceneId, beat, text?, explain?}],
     "lineClaims": [{sceneId, beat, claimIds}] (per-beat override; [] unmaps), "dropLearningObjectives": [exact text],
-    "acceptRubric": {dim: lowest accepted score}, "reason": str}. Written from the owner's own words, never by code."""
+    "acceptRubric": {dim: lowest accepted score}, "reason": str,
+    "dropBeats": [{sceneId, beats: [idx...], reason}] (cuts whole beats, e.g. a gag line + its sound effect; every other
+    polish index refers to the numbering BEFORE the cut)}. Written from the owner's own words, never by code."""
     if path is None:
         return None
     d = json.loads(Path(path).read_text(encoding="utf-8"))
-    allowed = {"source", "reason", "lineEdits", "lineClaims", "dropLearningObjectives", "acceptRubric", "bindingEdits"}
+    allowed = {"source", "reason", "lineEdits", "lineClaims", "dropLearningObjectives", "acceptRubric", "bindingEdits",
+               "dropBeats"}
     extra = set(d) - allowed
     if extra or not d.get("source"):
         raise AuthoringError("polish", f"bad polish file {path}: unknown keys {sorted(extra)} or no 'source'")
@@ -303,6 +306,28 @@ def apply_polish(spec: dict, line_claims: list[dict], polish: dict) -> tuple[dic
             raise AuthoringError("polish", f"learning objective not in the spec: {obj!r}")
         spec["learningObjectives"].remove(obj)
         notes.append(f"dropped learning objective {obj!r}")
+    for d in polish.get("dropBeats") or []:
+        sc = by.get(d["sceneId"])
+        idx = sorted(set(d["beats"]))
+        if sc is None or not idx or not all(isinstance(i, int) and 0 <= i < len(sc["beats"]) for i in idx):
+            raise AuthoringError("polish", f"dropBeats: bad beats {d.get('beats')!r} for {d['sceneId']}")
+        if any(sc["beats"][i].get("type") not in ("line", "sfx", "action") for i in idx):
+            raise AuthoringError("polish", f"dropBeats {d['sceneId']}: only line / sfx / action beats can be cut")
+        keep = [i for i in range(len(sc["beats"])) if i not in idx]
+        if not any(sc["beats"][i].get("type") == "line" for i in keep):
+            raise AuthoringError("polish", f"dropBeats {d['sceneId']}: the scene would have no line left")
+        new = {old: n for n, old in enumerate(keep)}
+        for i in idx:
+            b = sc["beats"][i]
+            notes.append(f"{d['sceneId']} beat {i}: CUT {b.get('type')} "
+                         f"{(b.get('speaker', '') + ': ' + b['text']) if b.get('text') else b.get('id') or b.get('do') or ''}")
+        sc["beats"] = [sc["beats"][i] for i in keep]
+        for c in sc.get("concepts") or []:                          # a concept card sits before a beat: follow it forward
+            if "beforeBeat" in c:
+                c["beforeBeat"] = next((new[i] for i in range(c["beforeBeat"], len(new) + len(idx)) if i in new), len(keep))
+        claims = {k: v for k, v in claims.items() if k[0] != d["sceneId"] or k[1] in new}
+        claims = {(k[0], new[k[1]] if k[0] == d["sceneId"] else k[1]):
+                  {**v, "beat": new[k[1]] if k[0] == d["sceneId"] else k[1]} for k, v in claims.items()}
     return spec, list(claims.values()), notes
 
 

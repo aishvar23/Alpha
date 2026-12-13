@@ -548,3 +548,34 @@ def test_beam_shimmer_bands_sweep_the_board_continuously():
             prev = xs
         assert B.SHIMMER_SPEED * 0.25 >= B.SHIMMER_W                       # a band clears its own width every 0.25 s
 
+
+
+
+def test_polish_drop_beats_cuts_lines_and_follows_claims_and_cards(tmp_path):
+    """A9 scene-003 trim: dropBeats cuts whole beats; every other polish index and the claim map use the numbering BEFORE
+    the cut, afterwards claims/concept cards are renumbered; cutting the last line / a music beat fails loudly."""
+    from robotics101.authoring.pipeline import AuthoringError, apply_polish, load_polish
+    beats = [{"type": "music", "cue": "c"}, {"type": "line", "speaker": "bolt", "text": "gag"},
+             {"type": "line", "speaker": "maya", "text": "lesson"}, {"type": "sfx", "id": "ping"},
+             {"type": "line", "speaker": "bolt", "text": "gag2"}, {"type": "line", "speaker": "maya", "text": "lesson2"}]
+    spec = {"scenes": [{"sceneId": "s", "beats": beats, "concepts": [{"beforeBeat": 1, "id": "k"}]},
+                       {"sceneId": "t", "beats": [{"type": "line", "speaker": "bolt", "text": "x"}]}]}
+    lc = [{"sceneId": "s", "beat": 2, "claimIds": ["c-1"]}, {"sceneId": "s", "beat": 5, "claimIds": ["c-2"]},
+          {"sceneId": "s", "beat": 4, "claimIds": ["c-9"]}, {"sceneId": "t", "beat": 0, "claimIds": ["c-3"]}]
+    pol = {"source": "o", "lineEdits": [{"sceneId": "s", "beat": 5, "text": "lesson2 edited"}],
+           "dropBeats": [{"sceneId": "s", "beats": [1, 4], "reason": "gags"}]}
+    sp, claims, notes = apply_polish(spec, lc, pol)
+    assert [b.get("text") or b.get("id") or b.get("cue") for b in sp["scenes"][0]["beats"]] == \
+        ["c", "lesson", "ping", "lesson2 edited"]                                   # edit used the OLD index 5
+    assert sp["scenes"][0]["concepts"][0]["beforeBeat"] == 1                          # card now before the first lesson
+    assert sorted((c["sceneId"], c["beat"], tuple(c["claimIds"])) for c in claims) == \
+        [("s", 1, ("c-1",)), ("s", 3, ("c-2",)), ("t", 0, ("c-3",))]                 # the cut line's claim is gone
+    assert sum("CUT line bolt: gag" in n for n in notes) == 2 and len(spec["scenes"][0]["beats"]) == 6   # input untouched
+    for bad in ({"sceneId": "s", "beats": [0]}, {"sceneId": "s", "beats": [9]}, {"sceneId": "zz", "beats": [1]},
+                {"sceneId": "s", "beats": [1, 2, 4, 5]}, {"sceneId": "s", "beats": []}):
+        with pytest.raises(AuthoringError):
+            apply_polish(spec, lc, {"source": "o", "dropBeats": [bad]})
+    f = tmp_path / "p.json"
+    f.write_text(json.dumps({"source": "o", "dropBeats": [{"sceneId": "s", "beats": [1], "reason": "r"}]}))
+    assert load_polish(f)["dropBeats"][0]["beats"] == [1]
+
