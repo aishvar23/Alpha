@@ -17,6 +17,30 @@ SURFACE = {"white": "#FFFFFF", "black": "#2B2D42", "shiny": "#C8E7F5", "soft": "
 PERIOD = 3.6
 
 
+SHIMMER_SPEED = 2.4          # A9: light bands travel emitter -> target (units / s)
+SHIMMER_GAP = 1.2            # spacing between bands (a new band leaves the emitter every 0.5 s)
+SHIMMER_W = 0.5              # band width
+
+
+def shimmer(sx, sy, tx, t, col, half_h):
+    """A9: bright bands that keep travelling along the beam path the whole time the board is up. The pulse and the
+    emitter ping are small next to the whole-board illustration region QA measures (mean |grey| change >= 1.0), so a
+    board with only those marks read as still for up to 5 s; the bands sweep a large part of the board every 0.5 s.
+    half_h(x) is the beam's half height at x."""
+    out = VGroup()
+    if tx - sx <= SHIMMER_W:
+        return out
+    x = sx + (t * SHIMMER_SPEED) % SHIMMER_GAP - SHIMMER_GAP
+    while x < tx:
+        a, b = max(sx, x), min(tx, x + SHIMMER_W)
+        if b > a:
+            ha, hb = half_h(a), half_h(b)
+            out.add(Polygon(_pt(a, sy + ha), _pt(b, sy + hb), _pt(b, sy - hb), _pt(a, sy - ha),
+                            fill_color=col, fill_opacity=0.55, stroke_width=0))
+        x += SHIMMER_GAP
+    return out
+
+
 def _pt(x, y):
     return np.array([x, y, 0.0])
 
@@ -80,6 +104,10 @@ def beam(t: float, ctx: dict, box) -> VGroup:
                        stroke_opacity=0.45))
     else:
         g.add(Line(_pt(sx, sy), _pt(tx, sy), stroke_color=col, stroke_width=3, stroke_opacity=0.35))
+    if shape == "cone":
+        g.add(shimmer(sx, sy, tx, t, col, lambda x: max(0.3, 0.8 * (x - sx) / max(1e-6, tx - sx))))
+    else:
+        g.add(shimmer(sx, sy, tx, t, col, lambda x: 0.45))
     # pulse cycle
     cues = ctx.get("cues", {})
     start = (cues.get("pulseOn") or [float(ctx.get("t0", 0.0))])[0]

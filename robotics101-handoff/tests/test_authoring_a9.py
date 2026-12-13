@@ -523,3 +523,28 @@ def test_rule_board_fact_check_is_episode_aware():
     from robotics101.cartoon import qa
     src = inspect.getsource(qa)
     assert 'if "cartoon_rule_board" in sp:' in src and "no rule-board scene" in src
+
+
+
+def test_beam_shimmer_bands_sweep_the_board_continuously():
+    """A9 root cause: the beam board is a whole-board illustration region; the small pulse + emitter ping changed it by
+    < 1.0 mean grey, so QA illustrations.animated saw 5 s holds. Travelling bands now cover the beam path at all times
+    and move a full band width within every 0.25 s."""
+    import inspect
+
+    from robotics101.cartoon.kit import beam as B
+    assert "shimmer(" in inspect.getsource(B.beam)
+    for shape_h in (lambda x: 0.45, lambda x: max(0.3, 0.8 * x / 10.0)):
+        prev = None
+        for i in range(16):
+            t = i * 0.25
+            g = B.shimmer(0.0, 0.0, 10.0, t, "#F4B400", shape_h)
+            assert len(g) >= 7                                            # bands span the whole 10-unit path
+            area = sum(m.width * m.height for m in g)
+            assert area >= 7 * B.SHIMMER_W * 0.6 * 0.8
+            xs = sorted(round(m.get_left()[0], 3) for m in g)
+            if prev is not None:
+                assert xs != prev
+            prev = xs
+        assert B.SHIMMER_SPEED * 0.25 >= B.SHIMMER_W                       # a band clears its own width every 0.25 s
+
