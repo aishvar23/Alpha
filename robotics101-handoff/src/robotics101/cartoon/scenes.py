@@ -315,15 +315,18 @@ def stage_cold_open(sc: Scene) -> None:
     bolt.act(first_maya - 0.6, first_maya + 0.2, "turn")          # turns to Maya when she starts talking
     land, fall = sc.beat("action", "do", "land"), sc.beat("action", "do", "fall")
     nib.move(0.0, 3.0, x=0.5, y=4.2).act(0.0, 3.0, "hover")
-    nib.move(land["start_s"] - 1.0, land["start_s"] + 0.3, x=box_x + 0.1, y=PR.PILE_H - 0.02, arc=1.6)
-    nib.act(land["start_s"], land["end_s"], "land").fly(land["end_s"], False).feel(land["end_s"], "proud")
-    nib.act(fall["start_s"], fall["end_s"], "fall").feel(fall["start_s"], "surprised")
-    nib.move(fall["start_s"] + 0.2, fall["end_s"], x=box_x + 1.35, y=0.0, arc=0.3).feel(fall["end_s"], "dizzy")
+    if land:                                   # A9: an authored cold open may leave out Nib's land/fall gag
+        nib.move(land["start_s"] - 1.0, land["start_s"] + 0.3, x=box_x + 0.1, y=PR.PILE_H - 0.02, arc=1.6)
+        nib.act(land["start_s"], land["end_s"], "land").fly(land["end_s"], False).feel(land["end_s"], "proud")
+    if land and fall:
+        nib.act(fall["start_s"], fall["end_s"], "fall").feel(fall["start_s"], "surprised")
+        nib.move(fall["start_s"] + 0.2, fall["end_s"], x=box_x + 1.35, y=0.0, arc=0.3).feel(fall["end_s"], "dizzy")
     generic_sfx_lettering(sc, {"zoom": PR.P(-1.5, 1.6), "bonk": PR.P(face - 0.3, 1.7),
                                "boing": PR.P(box_x + 1.0, 0.6)})
     title = sc.beat("music", "cue", "title_sting")
-    sc.screen.append(lambda t, m: [PR.title_card(_u(t, title["start_s"], title["end_s"] + 0.3))]
-                     if t >= title["start_s"] else [])
+    if title:                                  # A9: no title sting -> no title card (the intro carries the title)
+        sc.screen.append(lambda t, m: [PR.title_card(_u(t, title["start_s"], title["end_s"] + 0.3))]
+                         if t >= title["start_s"] else [])
 
 
 ALBUM_AT, ALBUM_SCALE = (0.6, 1.75), 0.85
@@ -863,7 +866,46 @@ def stage_character_intro(sc: Scene) -> None:
     sc.facts["introduced"] = intro_facts
 
 
-STAGING = {"cartoon_cold_open": stage_cold_open, "cartoon_robot_family": stage_robot_family,
+CONCEPT_HOME = {"maya": (-4.6, 0.0, 1), "bolt": (-1.3, 0.0, 1), "nib": (3.6, 3.0, -1)}
+CONCEPT_PILE_X = 5.3
+CONCEPT_PERCH = (1.4, 3.5)
+
+
+def stage_concept(sc: Scene) -> None:
+    """A9 ``cartoon_concept``: topic-agnostic concept scene. The cast that speaks or acts in the scene stands on the
+    resolved set (Maya left, Bolt centre-left facing the props, Nib hovering right); a box pile when ``props`` lists
+    "box". Everything taught is drawn by the bound kit / library-visual shots (``stage_shots``); dialogue, emotions
+    and generic actions come from ``perform_dialogue``. Nib's ``fly_to`` / ``return`` beats fly to a perch above the
+    props and back. Other props (lamp, flag, marker, stopwatch) are recorded, not drawn (no set pieces for them yet)."""
+    present = {b.get("speaker") for b in sc.lines()} | {b.get("who") for b in sc.beats if b["type"] == "action"}
+    cast = [c for c in ("maya", "bolt", "nib") if c in present]
+    sc.perf = {}
+    for cid in cast:
+        x, y, f = CONCEPT_HOME[cid]
+        sc.perf[cid] = Performer(cid, x=x, y=y, facing=f, scale=SCALES[cid], airborne=(cid == "nib"))
+    props = list(sc.params.get("props") or [])
+    if "box" in props:
+        pile = PR.box_pile(CONCEPT_PILE_X)
+        sc.back.append(lambda t, m: [pile])
+    nib = sc.perf.get("nib")
+    if nib is not None:
+        nib.act(0.0, min(3.0, sc.duration), "hover")
+        hx, hy, _ = CONCEPT_HOME["nib"]
+        for b in sc.beats:
+            if b["type"] != "action" or b.get("who") != "nib":
+                continue
+            do = b["do"].split(":")[0]
+            if do == "fly_to":
+                nib.move(b["start_s"], b["end_s"], x=CONCEPT_PERCH[0], y=CONCEPT_PERCH[1], arc=0.8)
+                nib.act(b["start_s"], b["end_s"], "fly_to")
+            elif do == "return":
+                nib.move(b["start_s"], b["end_s"], x=hx, y=hy, arc=0.6)
+                nib.act(b["start_s"], b["end_s"], "hover")
+    sc.facts["concept"] = {"cast": cast, "props": props, "drawnProps": ["box"] if "box" in props else [],
+                           "layout": sc.params.get("layout", "dialogue"), "diagram": sc.params.get("diagram", "none")}
+
+
+STAGING = {"cartoon_cold_open": stage_cold_open, "cartoon_concept": stage_concept, "cartoon_robot_family": stage_robot_family,
            "cartoon_robot_checkup": stage_checkup, "cartoon_sensor_ping": stage_sensor_ping,
            "cartoon_rule_board": stage_rule_board, "cartoon_servo_highfive": stage_servo_highfive,
            "cartoon_obstacle_rematch": stage_obstacle_rematch, "cartoon_recap_chant": stage_recap_chant,

@@ -1,4 +1,4 @@
-"""A9: topic-agnostic ``cartoon_concept`` template (staging deferred), render preflight, ep-001 locks untouched."""
+"""A9: topic-agnostic ``cartoon_concept`` template (staged), render preflight, ep-001 locks untouched."""
 
 from __future__ import annotations
 
@@ -40,15 +40,24 @@ def test_cartoon_concept_validates_and_dollar_params_resolve_from_values():
     assert any("does not resolve" in e.message for e in validate_episode(bad).errors)
 
 
-def test_card_is_staging_deferred_and_catalogue_is_consistent():
+def test_cartoon_concept_is_staged_and_catalogue_is_consistent():
     from robotics101.authoring import catalog as C
+    from robotics101.cartoon.scenes import STAGING
     assert C.card_problems() == []
-    assert "cartoon_concept" in C.staging_deferred() and "cartoon_concept" in C.build_catalog()["templates"]
-    assert C.unstaged_templates(_concept_spec()) == ["cartoon_concept"]
+    assert "cartoon_concept" not in C.staging_deferred() and "cartoon_concept" in STAGING
+    assert "cartoon_concept" in C.build_catalog()["templates"]
+    assert C.unstaged_templates(_concept_spec()) == []
     assert C.unstaged_templates(json.loads(GOLDEN.read_text())) == []
 
 
-def test_render_fails_loudly_before_any_voice_work(tmp_path, capsys):
+@pytest.fixture
+def concept_unstaged(monkeypatch):
+    """The fail-loudly guard still protects any template without staging (simulated by removing cartoon_concept's)."""
+    from robotics101.cartoon import scenes
+    monkeypatch.delitem(scenes.STAGING, "cartoon_concept")
+
+
+def test_render_fails_loudly_before_any_voice_work(tmp_path, capsys, concept_unstaged):
     from robotics101 import cli
     p = tmp_path / "spec.json"
     p.write_text(json.dumps(_concept_spec()), encoding="utf-8")
@@ -59,7 +68,7 @@ def test_render_fails_loudly_before_any_voice_work(tmp_path, capsys):
     assert not out.exists() or not any(out.rglob("*.wav"))          # nothing voiced, nothing rendered
 
 
-def test_renderer_itself_has_no_silent_fallback(tmp_path):
+def test_renderer_itself_has_no_silent_fallback(tmp_path, concept_unstaged):
     from robotics101.cartoon.scenes import STAGING, build_scene
     assert "cartoon_concept" not in STAGING
     with pytest.raises(KeyError, match="cartoon_concept"):
@@ -67,10 +76,17 @@ def test_renderer_itself_has_no_silent_fallback(tmp_path):
                     {"sceneId": "scene-x", "beats": [], "scene_duration_s": 1.0}, tmp_path)
 
 
-def test_renderer_code_hash_still_matches_every_ep001_scene_lock():
+EP001_LOCKED_CODE = "bfb824c818f10a8abdd8311212d6d7dbe0b6b14586f33d0a63b97ab5aa970d8a"
+
+
+def test_ep001_scene_locks_are_untouched_and_pin_the_pre_concept_renderer():
+    """The ep-001 locks (approvals/ is never edited by code) still pin the renderer hash from before the A9
+    cartoon_concept staging; the staging changed cartoon/ so every ep-001 scene needs the owner's re-approval before an
+    approved ep-001 stitch (the lock check reports it; it is never auto-approved)."""
     from robotics101.cartoon.approvals import code_sha256
     locks = json.loads((ROOT / "approvals" / "ep-001" / "scene_approvals.json").read_text())["scenes"]
-    assert len(locks) == 9 and {r["codeSha256"] for r in locks.values()} == {code_sha256()}
+    assert len(locks) == 9 and {r["codeSha256"] for r in locks.values()} == {EP001_LOCKED_CODE}
+    assert code_sha256() != EP001_LOCKED_CODE
 
 
 def test_normalize_scene_is_deterministic_and_meaning_preserving():
@@ -399,3 +415,42 @@ def test_compare_kit_contract_lists_the_valid_library_visuals():
     assert vis == sorted(all_visuals()) and vis and "dark_box" not in vis and "libraryVisuals" not in kit_contracts()["beam"]
     assert "libraryVisuals" in (ROOT / "src" / "robotics101" / "authoring" / "prompts" / "bind.md").read_text(encoding="utf-8")
 
+
+
+def _concept_timing(beats, dur=12.0):
+    out, t = [], 0.3
+    for i, b in enumerate(beats):
+        d = 1.5 if b["type"] == "line" else 0.8
+        out.append({**b, "index": i, "start_s": t, "end_s": t + d})
+        t += d + 0.1
+    return {"sceneId": "scene-c", "beats": out, "scene_duration_s": max(dur, t + 0.5)}
+
+
+def test_cartoon_concept_stages_the_present_cast_props_and_nib_flights(tmp_path):
+    """A9 staging: only the characters that speak/act are on stage; "box" draws a pile; Nib flies to a perch and back."""
+    from robotics101.cartoon import scenes as S
+    beats = [{"type": "action", "who": "nib", "do": "fly_to"}, {"type": "action", "who": "nib", "do": "return"},
+             {"type": "action", "who": "maya", "do": "cheer"}]
+    sc = S.Scene("scene-c", "cartoon_concept", {"props": ["box", "lamp"], "layout": "diagram", "diagram": "beam"},
+                 _concept_timing(beats)["beats"], 12.0, tmp_path)
+    S.stage_concept(sc)
+    assert set(sc.perf) == {"maya", "nib"} and len(sc.back) == 1
+    assert sc.facts["concept"] == {"cast": ["maya", "nib"], "props": ["box", "lamp"], "drawnProps": ["box"],
+                                   "layout": "diagram", "diagram": "beam"}
+    fly, ret = sc.beats[0], sc.beats[1]
+    nib = sc.perf["nib"]
+    assert nib.position_at(fly["end_s"])[0] == pytest.approx(S.CONCEPT_PERCH[0], abs=0.05)
+    assert nib.position_at(ret["end_s"])[0] == pytest.approx(S.CONCEPT_HOME["nib"][0], abs=0.05)
+    bare = S.Scene("scene-d", "cartoon_concept", {}, _concept_timing([{"type": "action", "who": "bolt", "do": "hop"}])["beats"],
+                   12.0, tmp_path)
+    S.stage_concept(bare)
+    assert set(bare.perf) == {"bolt"} and bare.back == [] and bare.facts["concept"]["layout"] == "dialogue"
+
+
+def test_cold_open_without_land_fall_or_title_sting_still_stages(tmp_path):
+    """An authored cold open (ep-002) has no Nib land/fall gag and no title sting: it stages without them."""
+    from robotics101.cartoon import scenes as S
+    beats = [{"type": "action", "who": "bolt", "do": "zoom"}, {"type": "line", "speaker": "maya", "text": "Whoa!"}]
+    sc = S.Scene("scene-001", "cartoon_cold_open", {}, _concept_timing(beats)["beats"], 12.0, tmp_path)
+    S.stage_cold_open(sc)
+    assert set(sc.perf) == {"maya", "bolt", "nib"}
