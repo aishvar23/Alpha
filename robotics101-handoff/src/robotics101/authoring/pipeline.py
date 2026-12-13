@@ -243,6 +243,73 @@ def merge_revised_line_claims(old: list[dict], returned: list[dict] | None, old_
     return list(carried.values())
 
 
+def load_polish(path: Path | None) -> dict | None:
+    """The owner's R2 polish (A9): small reviewed edits applied to the final revised script before bind, plus any rubric
+    scores the owner accepted below threshold. Shape: {"source": str, "lineEdits": [{sceneId, beat, text?, explain?}],
+    "lineClaims": [{sceneId, beat, claimIds}] (per-beat override; [] unmaps), "dropLearningObjectives": [exact text],
+    "acceptRubric": {dim: lowest accepted score}, "reason": str}. Written from the owner's own words, never by code."""
+    if path is None:
+        return None
+    d = json.loads(Path(path).read_text(encoding="utf-8"))
+    allowed = {"source", "reason", "lineEdits", "lineClaims", "dropLearningObjectives", "acceptRubric"}
+    extra = set(d) - allowed
+    if extra or not d.get("source"):
+        raise AuthoringError("polish", f"bad polish file {path}: unknown keys {sorted(extra)} or no 'source'")
+    for dim, s in (d.get("acceptRubric") or {}).items():
+        if dim not in RUBRIC_DIMS or not isinstance(s, int) or not 1 <= s <= 5:
+            raise AuthoringError("polish", f"acceptRubric: bad entry {dim!r}: {s!r}")
+    return d
+
+
+def apply_polish(spec: dict, line_claims: list[dict], polish: dict) -> tuple[dict, list[dict], list[str]]:
+    """Apply the owner's R2 polish to the spec + claim mapping. Returns (spec, line_claims, notes). Every edit must hit an
+    existing line beat (and every dropped objective an existing objective) — a stale polish fails loudly."""
+    spec, notes = copy.deepcopy(spec), []
+    by = {s["sceneId"]: s for s in spec["scenes"]}
+
+    def line(sid, beat):
+        sc = by.get(sid)
+        if sc is None or not 0 <= beat < len(sc["beats"]) or sc["beats"][beat].get("type") != "line":
+            raise AuthoringError("polish", f"{sid} beat {beat} is not a line beat")
+        return sc["beats"][beat]
+    for e in polish.get("lineEdits") or []:
+        b = line(e["sceneId"], e["beat"])
+        if "text" in e:
+            notes.append(f"{e['sceneId']} beat {e['beat']}: text {b['text']!r} -> {e['text']!r}")
+            b["text"] = e["text"]
+        if "explain" in e:
+            if e["explain"]:
+                b["explain"] = True
+            else:
+                b.pop("explain", None)
+            notes.append(f"{e['sceneId']} beat {e['beat']}: explain -> {bool(e['explain'])}")
+    claims = {(x["sceneId"], x["beat"]): dict(x) for x in line_claims}
+    for x in polish.get("lineClaims") or []:
+        line(x["sceneId"], x["beat"])
+        old = claims.pop((x["sceneId"], x["beat"]), {}).get("claimIds")
+        if x["claimIds"]:
+            claims[(x["sceneId"], x["beat"])] = {"sceneId": x["sceneId"], "beat": x["beat"], "claimIds": list(x["claimIds"])}
+        notes.append(f"{x['sceneId']} beat {x['beat']}: claims {old} -> {x['claimIds']}")
+    for obj in polish.get("dropLearningObjectives") or []:
+        if obj not in spec.get("learningObjectives", []):
+            raise AuthoringError("polish", f"learning objective not in the spec: {obj!r}")
+        spec["learningObjectives"].remove(obj)
+        notes.append(f"dropped learning objective {obj!r}")
+    return spec, list(claims.values()), notes
+
+
+def accepted_rubric(gates: list[dict], polish: dict | None) -> list[dict]:
+    """Rubric gates with the owner's accepted scores marked ok (and saying so); everything else unchanged."""
+    acc = (polish or {}).get("acceptRubric") or {}
+    out = []
+    for g in gates:
+        dim = g["id"].removeprefix("rubric.")
+        if not g["ok"] and dim in acc and g.get("value") is not None and g["value"] >= acc[dim]:
+            g = {**g, "ok": True, "message": g["message"] + f" — accepted by the owner (R2 polish, ≥ {acc[dim]})"}
+        out.append(g)
+    return out
+
+
 BIND_DEFERRED_GATES = ("layout", "engagement.visual_change")
 
 
@@ -587,7 +654,7 @@ def _write_json(path: Path, doc) -> str:
 
 def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixture", provider=None,
         allowlist: dict | None = None, revise_rounds: int = 2, stop_after: str | None = None,
-        ledger: Path | None = None, resume_from: Path | None = None) -> RunResult:
+        ledger: Path | None = None, resume_from: Path | None = None, polish: Path | None = None) -> RunResult:
     """``resume_from=<run dir>`` continues an R1-APPROVED run (A9): script → critique/revise → bind → gates → R2 packet,
     reading plan/research/facts/outline from that run dir instead of calling the model for them.
     ``stop_after="R1"`` ends the run right after the outline and the R1 packet (no script, no R2) — the A8 live run."""
@@ -856,6 +923,7 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
                   if s["sceneId"] == GOLDEN_SCENE)
     cat = build_catalog()
     editorial = editorial_notes(run_dir)
+    polish_d = load_polish(polish)
     claims_for_writer = citable_claims(facts)
     scenes, line_claims, normalized = [], [], []
     for os_ in outline["scenes"]:
@@ -901,6 +969,8 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
             rg = rubric_gates(critique, cfg)
             if all(x["ok"] for x in rg):
                 break
+            if rnd == revise_rounds and polish_d and all(x["ok"] for x in accepted_rubric(rg, polish_d)):
+                break                                # the owner accepted the remaining rubric scores (R2 polish)
             findings = [f for f in critique["findings"] if f["severity"] in ("blocker", "major")] + \
                 [{"severity": "major", "message": x["message"]} for x in rg if not x["ok"] and
                  x["id"] not in ("rubric.findings",)]
@@ -928,6 +998,18 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
         changed = list(rev["changed"])
         _write_json(run_dir / "revisions" / f"round-{rnd + 1}.json", {"findings": findings, "gateErrors": gate_errors,
                                                                        "changed": changed})
+    if polish_d:                                     # owner's R2 polish, then the deterministic gates again (no bindings yet)
+        spec, line_claims, pnotes = apply_polish(spec, line_claims, polish_d)
+        normalized += [f"polish: {n}" for n in pnotes]
+        for c in facts["claims"]:
+            c["_url"] = next((s["url"] for sup in c["support"] for s in sources if s["sourceId"] == sup["sourceId"]), "")
+        spec["sources"] = build_header(req, cur, facts, line_claims)["sources"]
+        for c in facts["claims"]:
+            c.pop("_url", None)
+        g = gates_for(spec, line_claims)
+        bad = [f"{x['id']}: {x['message']}" for x in g["gates"] if x["blocking"] and not x["ok"]]
+        if bad:
+            raise AuthoringError("polish", "the polished script fails blocking gates", bad)
     order = {s["sceneId"]: i for i, s in enumerate(spec["scenes"])}
     line_claims.sort(key=lambda x: (order.get(x["sceneId"], 99), x["beat"]))
     arts["line_claims.json"] = write_artifact(run_dir / "line_claims.json",
@@ -955,7 +1037,7 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
                             "message": "validate --strict (warnings are errors): " +
                             ("ok" if v.ok and not v.warnings else
                              "; ".join(f"{e.path}: {e.message}" for e in (v.errors + v.warnings)[:5]))})
-    rep["gates"] += rubric_gates(critique, cfg) if critique else []
+    rep["gates"] += accepted_rubric(rubric_gates(critique, cfg), polish_d) if critique else []
     rep["gates"].append({"id": "budget", "blocking": True, "ok": trace.usd <= req["budgetUsd"] + 1e-9,
                          "message": f"spent ${trace.usd:.4f} of ${req['budgetUsd']:.2f} over {len(trace.records)} calls "
                                     f"({provider.name})", "value": trace.usd})
@@ -981,6 +1063,7 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
                "artifacts": {k: arts[k] for k in sorted(arts)},
                "resumedFromApprovedR1": resume_from is not None,
                **({"normalized": normalized} if normalized else {}),
+               **({"polish": {"file": str(polish), "source": polish_d["source"]}} if polish_d else {}),
                **({"editorial": "review/R1.approval.json + review/R1.edits.json"} if editorial != "none" else {}),
                "review": {"R1": {"packet": "review/R1.json", "packetSha256": r1[1],
                                  "status": "approved (owner)" if resume_from is not None else "awaiting owner"},
@@ -992,4 +1075,5 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
 
 __all__ = ["AuthoringError", "Fetcher", "RunResult", "apply_bindings", "bind_candidates", "binding_problems",
            "build_header", "canon_excerpt", "citable_claims", "editorial_notes", "merge_critiques", "merge_revised_line_claims", "inherit_scene_fields",
+           "load_polish", "apply_polish", "accepted_rubric",
            "defer_visual_gates", "normalize_backgrounds", "normalize_scene", "rubric_gates", "run", "run_id_for"]

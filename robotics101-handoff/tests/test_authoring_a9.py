@@ -279,3 +279,21 @@ def test_r1_editorial_decisions_reach_the_critique_prompt(tmp_path, monkeypatch)
     assert crit[0]["editorial"]["edits"] == [{"what": "removed lesson X"}]
     text = real("critique", rubric={}, facts={}, cast={}, episode={}, editorial=crit[0]["editorial"])
     assert "removed lesson X" in text and "never flag" in text
+
+
+def test_owner_polish_edits_lines_claims_objectives_and_accepts_rubric():
+    from robotics101.authoring.pipeline import AuthoringError, accepted_rubric, apply_polish
+    spec = {"learningObjectives": ["A", "B"], "scenes": [_scene("s", "One.", None, "Two.")]}
+    lc = [{"sceneId": "s", "beat": 0, "claimIds": ["c-01", "c-10"]}, {"sceneId": "s", "beat": 2, "claimIds": ["c-02"]}]
+    pol = {"source": "owner", "lineEdits": [{"sceneId": "s", "beat": 2, "text": "Two!", "explain": False}],
+           "lineClaims": [{"sceneId": "s", "beat": 0, "claimIds": ["c-01"]}, {"sceneId": "s", "beat": 2, "claimIds": []}],
+           "dropLearningObjectives": ["B"], "acceptRubric": {"accuracy": 4}}
+    sp, got, notes = apply_polish(spec, lc, pol)
+    assert sp["learningObjectives"] == ["A"] and sp["scenes"][0]["beats"][2] == {"type": "line", "speaker": "maya", "text": "Two!"}
+    assert got == [{"sceneId": "s", "beat": 0, "claimIds": ["c-01"]}] and spec["learningObjectives"] == ["A", "B"]
+    with pytest.raises(AuthoringError):
+        apply_polish(spec, lc, {"source": "o", "lineEdits": [{"sceneId": "s", "beat": 1, "text": "x"}]})   # sfx beat
+    g = [{"id": "rubric.accuracy", "ok": False, "value": 4, "message": "m"}, {"id": "rubric.fun", "ok": False, "value": 3, "message": "m"}]
+    out = accepted_rubric(g, pol)
+    assert out[0]["ok"] and "accepted by the owner" in out[0]["message"] and not out[1]["ok"]
+    assert accepted_rubric(g, None) == g

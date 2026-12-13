@@ -141,7 +141,8 @@ def _cmd_run(args) -> int:
     allow = yaml.safe_load(args.allowlist.read_text(encoding="utf-8")) if args.allowlist else None
     try:
         res = run(req, out_root=args.out, fixture_dir=args.fixtures, mode=args.mode, allowlist=allow,
-                  revise_rounds=args.revise_rounds, stop_after=args.stop_after, resume_from=args.resume_from)
+                  revise_rounds=args.revise_rounds, stop_after=args.stop_after, resume_from=args.resume_from,
+                  polish=args.polish)
     except AuthoringError as e:
         print(f"authoring run FAILED at {e}", file=sys.stderr)
         return 1
@@ -191,6 +192,9 @@ def _extra3(asub) -> None:
     r.add_argument("--resume-from", type=Path, default=None,
                    help="continue an R1-APPROVED run dir: script → critique/revise → bind → gates → R2 packet (A9)")
     r.add_argument("--budget-usd", type=float, default=None, help="override the request's run budget")
+    r.add_argument("--polish", type=Path, default=None,
+                   help="owner's R2 polish JSON (A9): reviewed line/claim/objective edits applied before bind + accepted "
+                        "rubric scores; written from the owner's words, never by code")
     r.set_defaults(func=_cmd_run)
 
 
