@@ -307,3 +307,15 @@ _A9i (Dec 12, 2026):_ binder fix: kit candidates carry `primitive`, bind prompt 
   library visual names (another ~$0.12 live call, which would reach the cap).
 - Tests: ep-001 bind fixture + golden report rebuilt (spec byte-identical). Artifacts: robotics101-samples/a8e/attempt22/.
 
+
+### 2026-12-12 ~7:20 PM CST — A9 ep-002 R2 WRITTEN at $0 (attempt 23); awaiting the owner's approval (never auto-approved)
+- General: polish `bindingEdits` ({sceneId, fromBeat, toBeat, binding}) replaces exactly one recorded binding before the
+  fit/binding_problems checks; stale edits fail loudly. R2.polish.json replaces scene-002 beat 9's compare panel
+  (unknown library visual 'dark_box') with a Too dark (beam, reflect=false) vs Lamp on (beam) compare, and keeps the
+  acting-only Bolt wiggle on scene-001 beat 16.
+- $0 --mode fixture replay of the recorded bind (c81ecb33…): 26/26 blocking gates pass (timing is non-blocking), 20
+  bindings, 0 gaps, 0 binding_problems. R2.json sha256 102ac211…; ledger unchanged at $14.8793 / $15.00.
+- kit_contracts() now gives compare the exact libraryVisuals list (bind.md v4). That changes the bind prompt hash, so the
+  recorded ep-002 bind fixture no longer replays; R2 is already written (do not re-run bind for ep-002 without budget).
+- Backups: robotics101-samples/a8e/attempt23/ and a8e/r2-pending/.
+

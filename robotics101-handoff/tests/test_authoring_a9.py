@@ -373,3 +373,29 @@ def test_owner_polish_can_add_a_line_action_from_the_registry():
     with pytest.raises(AuthoringError):
         apply_polish(spec, [], {"source": "o", "lineEdits": [{"sceneId": "s", "beat": 0, "action": "write_board"}]})
 
+
+
+def test_binding_edits_replace_one_recorded_binding_and_stale_edits_fail():
+    from robotics101.authoring.pipeline import AuthoringError, apply_binding_edits
+    k = lambda p: {"sceneId": "s", "fromBeat": 1, "toBeat": 2, "kind": "kit", "kit": {"primitive": p, "params": {}}}
+    other = {"sceneId": "s", "fromBeat": 5, "toBeat": 5, "kind": "kit", "kit": {"primitive": "flow", "params": {}}}
+    src = {"bindings": [k("compare"), other], "x": 1}
+    pol = {"bindingEdits": [{"sceneId": "s", "fromBeat": 1, "toBeat": 2, "binding": k("beam")}]}
+    out, notes = apply_binding_edits(src, pol)
+    assert [b["kit"]["primitive"] for b in out["bindings"]] == ["beam", "flow"] and out["x"] == 1 and notes
+    assert src["bindings"][0]["kit"]["primitive"] == "compare"                           # input untouched
+    assert apply_binding_edits(src, None)[0] == src
+    for bad in ({"sceneId": "s", "fromBeat": 9, "toBeat": 9, "binding": {**k("beam"), "fromBeat": 9, "toBeat": 9}},
+                {"sceneId": "s", "fromBeat": 1, "toBeat": 2, "binding": {**k("beam"), "toBeat": 3}}):
+        with pytest.raises(AuthoringError):
+            apply_binding_edits(src, {"bindingEdits": [bad]})
+
+
+def test_compare_kit_contract_lists_the_valid_library_visuals():
+    """Regression (ep-002 bind): the binder invented a compare-panel visual 'dark_box' that does not exist."""
+    from robotics101.authoring.pipeline import kit_contracts
+    from robotics101.cartoon.visuals import all_visuals
+    vis = kit_contracts()["compare"]["libraryVisuals"]
+    assert vis == sorted(all_visuals()) and vis and "dark_box" not in vis and "libraryVisuals" not in kit_contracts()["beam"]
+    assert "libraryVisuals" in (ROOT / "src" / "robotics101" / "authoring" / "prompts" / "bind.md").read_text(encoding="utf-8")
+

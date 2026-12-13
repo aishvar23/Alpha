@@ -251,7 +251,7 @@ def load_polish(path: Path | None) -> dict | None:
     if path is None:
         return None
     d = json.loads(Path(path).read_text(encoding="utf-8"))
-    allowed = {"source", "reason", "lineEdits", "lineClaims", "dropLearningObjectives", "acceptRubric"}
+    allowed = {"source", "reason", "lineEdits", "lineClaims", "dropLearningObjectives", "acceptRubric", "bindingEdits"}
     extra = set(d) - allowed
     if extra or not d.get("source"):
         raise AuthoringError("polish", f"bad polish file {path}: unknown keys {sorted(extra)} or no 'source'")
@@ -304,6 +304,27 @@ def apply_polish(spec: dict, line_claims: list[dict], polish: dict) -> tuple[dic
         spec["learningObjectives"].remove(obj)
         notes.append(f"dropped learning objective {obj!r}")
     return spec, list(claims.values()), notes
+
+
+def apply_binding_edits(bindings: dict, polish: dict | None) -> tuple[dict, list[str]]:
+    """Reviewed binding overrides from the owner's polish: {"sceneId", "fromBeat", "toBeat", "binding": {...}} replaces the
+    ONE recorded binding with exactly that scene/range (the replacement keeps the same scene/range and goes through the same
+    fit + binding_problems checks as the binder's own output). A stale edit (no match, or several) fails loudly."""
+    edits = (polish or {}).get("bindingEdits") or []
+    out, notes = list(bindings["bindings"]), []
+    for e in edits:
+        key = (e["sceneId"], e["fromBeat"], e["toBeat"])
+        hit = [i for i, b in enumerate(out) if (b["sceneId"], b["fromBeat"], b["toBeat"]) == key]
+        new = e.get("binding") or {}
+        if len(hit) != 1 or (new.get("sceneId"), new.get("fromBeat"), new.get("toBeat")) != key:
+            raise AuthoringError("polish", f"bindingEdits: need exactly one binding at {key} and a replacement with the same "
+                                           f"scene/range (matches: {len(hit)})")
+        old = out[hit[0]]
+        out[hit[0]] = copy.deepcopy(new)
+        notes.append(f"{key[0]} beats {key[1]}-{key[2]}: binding {old.get('kind')}/"
+                     f"{(old.get('kit') or {}).get('primitive') or old.get('visual')} -> {new.get('kind')}/"
+                     f"{(new.get('kit') or {}).get('primitive') or new.get('visual')}")
+    return {**bindings, "bindings": out}, notes
 
 
 def accepted_rubric(gates: list[dict], polish: dict | None) -> list[dict]:
@@ -658,6 +679,9 @@ def kit_contracts() -> dict:
         out[prim] = {"shape": {"primitive": prim, "params": "<object valid against paramsSchema>",
                                "cues": "<optional {cueKey: 'word:<w>'|'sfx:<id>'|[...]}>", "title": "<optional, <= 40 chars>"},
                      "paramsSchema": sch, "cueKeys": list(CUE_KEYS.get(prim, ()))}
+        if prim == "compare":         # a panel's "visual" must be one of these exact names (A9: the binder invented 'dark_box')
+            from robotics101.cartoon.visuals import all_visuals          # lazy (manim)
+            out[prim]["libraryVisuals"] = sorted(all_visuals())
     return out
 
 
@@ -1098,6 +1122,8 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
                                                beats=beats),
                  bind_schema())
     bindings, gaps = {"bindings": bound["bindings"]}, {"gaps": bound["gaps"]}
+    bindings, edit_notes = apply_binding_edits(bindings, polish_d)
+    normalized += [f"polish: {n}" for n in edit_notes]
     bindings, fit_notes = fit_bindings_to_teaching(spec, bindings, line_claims)
     normalized += [f"bind: {n}" for n in fit_notes]
     bp = binding_problems(spec, bindings, gaps, cat)
@@ -1154,6 +1180,6 @@ def run(request: dict, *, out_root: Path, fixture_dir: Path, mode: str = "fixtur
 
 __all__ = ["AuthoringError", "Fetcher", "RunResult", "apply_bindings", "bind_candidates", "binding_problems",
            "build_header", "canon_excerpt", "citable_claims", "editorial_notes", "merge_critiques", "merge_revised_line_claims", "inherit_scene_fields",
-           "load_polish", "apply_polish", "accepted_rubric", "kit_contracts",
+           "load_polish", "apply_polish", "apply_binding_edits", "accepted_rubric", "kit_contracts",
            "explain_beats", "teaching_beats", "fit_bindings_to_teaching",
            "defer_visual_gates", "normalize_backgrounds", "normalize_scene", "rubric_gates", "run", "run_id_for"]
